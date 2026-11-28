@@ -82,7 +82,7 @@ object Pixels {
     private val drawing = ConcurrentHashMap<String, Deferred<ImageBitmap?>>()
 
     fun key(f: Face, primary: Long, secondary: Long, number: Int, gear: Gear = Gear(), jersey: String? = null, label: String? = null) =
-        "aligned2|${f.encode()}|$primary|$secondary|$number|${gear.encode()}|${jersey ?: ""}|${if (jersey == null) label.orEmpty() else ""}"
+        "aligned3|${f.encode()}|$primary|$secondary|$number|${gear.encode()}|${jersey ?: ""}|${if (jersey == null) label.orEmpty() else ""}"
 
     fun cached(key: String, half: Boolean = false): ImageBitmap? = (if (half) small else full).get(key)
 

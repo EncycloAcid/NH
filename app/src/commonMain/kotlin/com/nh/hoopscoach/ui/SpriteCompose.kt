@@ -42,7 +42,9 @@ object SpriteCompose {
             SpriteSheets.bitmap("character/hairstyles/bleached_blonde_crop.png") else SpriteSheets.hair(f.hair)
         val headband = SpriteSheets.headband(if (f.hair == 7 && f.acc == 0) 3 else f.acc)
         val hair = if (f.hair == 7 && rawHair != null) occludeEmbeddedBand(rawHair, headband) else rawHair
-        val body = SpriteSheets.body(f.skin)?.let { softenCheekHighlights(it) }
+        val body = SpriteSheets.body(f.skin)?.let { base ->
+            SpriteSheets.derived("bodyface:${f.skin}:${f.shade}:${f.brows}") { browed(shaded(softenCheekHighlights(base), f.shade), f.brows) }
+        }
         val art = SpriteSheets.jerseyArt(jerseyKey)
         // No art for this team: its own colors, not another school's jersey.
         val jersey = art?.let { SpriteSheets.bitmap(it) } ?: teamJersey(primary, secondary, label)
@@ -50,7 +52,9 @@ object SpriteCompose {
         val mouth = SpriteSheets.mouth(f.mouth)?.let { if (body != null) tintMouth(body, it) else it }
         return composite(listOfNotNull(
             body,
-            if (f.hair == 0) SpriteSheets.baldCrown(f.skin) else null,
+            if (f.hair == 0) SpriteSheets.baldCrown(f.skin)?.let { crown ->
+                if (f.shade == 1) crown else SpriteSheets.derived("crown:${f.skin}:${f.shade}") { shaded(crown, f.shade) }
+            } else null,
             jersey ?: SpriteSheets.bitmap(jerseyPath),
             SpriteSheets.chestNumber(number)?.let { positionNumber(it, jerseyPath) },
             beard,
@@ -59,7 +63,103 @@ object SpriteCompose {
             hair,
             headband?.let { occludeHeadband(it, rawHair, body) },
             SpriteSheets.eyewear(f.acc),
-        ), f.hairColor, setOfNotNull(beard, hair), setOfNotNull(hair), body?.let { skinTone(it) } ?: 0)
+        ), f.hairColor, setOfNotNull(beard, hair), setOfNotNull(hair), body?.let { skinTone(it) } ?: 0).let { shaped(it, f.head, f.build) }
+    }
+
+    // ---------- what makes one player not look like the next ----------
+
+    /** The tone a shade lighter or deeper: [shade] 0 lighter, 1 as drawn, 2 deeper. Outlines stay as they are. */
+    internal fun shaded(src: ArgbBitmap, shade: Int): ArgbBitmap {
+        if (shade == 1) return src
+        val px = IntArray(N * N)
+        src.getPixels(px, 0, N, 0, 0, N, N)
+        val k = if (shade == 0) 1.09f else 0.9f
+        for (i in px.indices) {
+            val c = px[i]
+            if (c ushr 24 == 0) continue
+            val r = (c ushr 16) and 255; val g = (c ushr 8) and 255; val b = c and 255
+            if (r + g + b < 60) continue
+            fun ch(v: Int, warm: Float) = (v * k * warm).toInt().coerceIn(0, 255)
+            // Lighter leans a touch warmer, deeper a touch richer, so the shades read as skin and not as a filter.
+            val warmR = if (shade == 0) 1.0f else 1.02f
+            px[i] = (c and 0xFF000000.toInt()) or (ch(r, warmR) shl 16) or (ch(g, 1f) shl 8) or ch(b, if (shade == 0) 1.01f else 0.97f)
+        }
+        return ArgbBitmap.create(px, N, N)
+    }
+
+    /**
+     * Brows over the ones drawn on the body: [brows] 0 as drawn, 1 thick (taller), 2 fierce (taller and
+     * angled down toward the nose).
+     */
+    internal fun browed(src: ArgbBitmap, brows: Int): ArgbBitmap {
+        if (brows == 0) return src
+        val px = IntArray(N * N)
+        src.getPixels(px, 0, N, 0, 0, N, N)
+        val skin = skinTone(src)
+        fun lum(c: Int) = ((c ushr 16) and 255) * 3 + ((c ushr 8) and 255) * 6 + (c and 255)
+        val skinLum = lum(skin)
+        if (skinLum == 0) return src
+        val brow = mutableListOf<Pair<Int, Int>>()
+        for (y in 112..134) for (x in 196..316) {
+            if (x in 250..262) continue
+            val c = px[y * N + x]
+            if (c ushr 24 == 255 && lum(c) < skinLum * 0.55) brow.add(x to y)
+        }
+        if (brow.size < 12) return src
+        // The brow color: the darkest of what's there, so a thick brow is the same hair as the thin one.
+        val ink = brow.minBy { lum(px[it.second * N + it.first]) }.let { px[it.second * N + it.first] }
+        val top = brow.groupBy { it.first }.mapValues { e -> e.value.minOf { it.second } }
+        val bottom = brow.groupBy { it.first }.mapValues { e -> e.value.maxOf { it.second } }
+        fun paint(x: Int, y: Int) { if (y in 0 until N && px[y * N + x] ushr 24 == 255) px[y * N + x] = ink }
+        for ((x, y) in top) { paint(x, y - 1); paint(x, y - 2) }
+        if (brows == 2) for ((x, y) in bottom) {
+            val inner = 1f - (kotlin.math.abs(x - 256) - 8) / 44f
+            if (inner > 0.35f) { paint(x, y + 1); if (inner > 0.7f) paint(x, y + 2) }
+        }
+        return ArgbBitmap.create(px, N, N)
+    }
+
+    /** How wide a face shape draws the head at row [y]: 0 oval, 1 round, 2 square, 3 long. */
+    private fun headWidth(head: Int, y: Int): Float {
+        val t = ((y - 60) / 165f).coerceIn(0f, 1f)   // 0 at the crown, 1 at the chin
+        return when (head) {
+            1 -> 1.07f - 0.02f * t
+            2 -> 1.0f + 0.08f * t
+            3 -> 0.93f
+            else -> 1.0f - 0.04f * t * t
+        }
+    }
+
+    private val BUILD_WIDTH = floatArrayOf(0.92f, 1f, 1.05f, 1.09f)
+
+    /**
+     * The head drawn in its shape and the body in its frame: each row scaled out from the middle, the head
+     * by face shape (and a long face taller, a round one shorter), the shoulders and jersey by build, the
+     * neck easing from one to the other.
+     */
+    internal fun shaped(src: IntArray, head: Int, build: Int): IntArray {
+        val body = BUILD_WIDTH[build.coerceIn(0, 3)]
+        if (head == 0 && body == 1f) return src
+        val chin = 225f
+        val stretch = when (head) { 3 -> 1.05f; 1 -> 0.97f; else -> 1f }
+        val out = IntArray(N * N)
+        val cx = N / 2f
+        for (y in 0 until N) {
+            val sy = if (y < chin) (chin - (chin - y) / stretch).toInt() else y
+            if (sy < 0) continue
+            val w = when {
+                y <= 222 -> headWidth(head, sy)
+                y >= 248 -> body
+                else -> { val t = (y - 222) / 26f; headWidth(head, 222) * (1 - t) + body * t }
+            }
+            val row = sy * N
+            val o = y * N
+            for (x in 0 until N) {
+                val sx = (cx + (x + 0.5f - cx) / w).toInt()
+                if (sx in 0 until N) out[o + x] = src[row + sx]
+            }
+        }
+        return out
     }
 
     // ---------- a jersey in the team's own colors ----------

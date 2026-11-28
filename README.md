@@ -1,6 +1,6 @@
 # Hoops Dynasty Pro
 
-A basketball career game for **Android and PC** (version **3.9-pro.286**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
+A basketball career game for **Android and PC** (version **3.9-pro.287**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
 
 Three ways to play, all in one app:
 
@@ -14,7 +14,7 @@ The design is clean and neutral, with light and dark modes, and takes its accent
 
 ## Install
 
-Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.286.apk`.
+Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.287.apk`.
 
 | Platform | Artifact | Needs |
 | --- | --- | --- |
@@ -48,6 +48,19 @@ Every push to the branch builds Android and PC packages and publishes them on th
 - Keys: **Space**/**Enter** continue, **S** sims the day, **W** sims a week, **1-5** switch tabs, **Esc** goes back, **Ctrl+S** saves, **F1** lists them.
 - Saves live under `~/.hoopsdynasty/` (on Windows `%USERPROFILE%\.hoopsdynasty\`), with slots in `saves/`.
 - Phone and PC share one save format. Move a dynasty with **Export** / **Import Save**, or over Wi-Fi with **Settings → Phone and PC**.
+
+## What's new in 3.9-pro.287: no two players alike
+
+Generated players used to share one face: the same head, the same build, the same eyes and the same flat expression, with almost every darker-skinned player in black hair. Now:
+
+- **Face shape is drawn**: oval, round, square (a wider jaw) and long (a narrower, taller head).
+- **Builds**: slim, average, broad and heavy shoulders and frames, from each player's weight for his height.
+- **Brows**: normal, thick, and fierce (angled toward the nose).
+- **Skin shades**: each of the 8 skin tones comes a shade lighter, natural or deeper, for 24 tones in all.
+- **Livelier looks**: most players now have their own eyes and expression (grin, game face, mouthguard), hair is spread over all 42 styles, hair color varies more (dark brown, the odd dyed blond or red), beards come in with age and gray hair with the years.
+- **Portrait maker**: face shape and brows on the Face tab; shade and build on the Skin tab.
+
+Players without a custom portrait get a new look in existing saves (still the same one every time). Portraits you made yourself keep everything you chose; the new parts start at natural and average.
 
 ## What's new (3.9-pro.243 to 3.9-pro.286)
 

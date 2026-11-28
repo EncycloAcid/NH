@@ -175,6 +175,14 @@ fun PortraitMakerScreen(vm: GameViewModel, lg: League, playerId: Int) {
                         PanelLabel("Skin tone · ${Face.OPTIONS[0][face.skin]}")
                         Spacer(Modifier.height(10.dp))
                         SkinRow(face.skin, { face = face.with(0, it) })
+                        Spacer(Modifier.height(16.dp))
+                        PanelLabel("Shade · ${Face.OPTIONS[9][face.shade]}")
+                        Spacer(Modifier.height(8.dp))
+                        OptionChipRow(labels = Face.OPTIONS[9], selected = face.shade, onSelect = { face = face.with(9, it) })
+                        Spacer(Modifier.height(16.dp))
+                        PanelLabel("Build · ${Face.OPTIONS[10][face.build]}")
+                        Spacer(Modifier.height(8.dp))
+                        OptionChipRow(labels = Face.OPTIONS[10], selected = face.build, onSelect = { face = face.with(10, it) })
                     }
 
                     CustomTab.HAIR -> {
@@ -208,6 +216,24 @@ fun PortraitMakerScreen(vm: GameViewModel, lg: League, playerId: Int) {
                     }
 
                     CustomTab.FACE -> {
+                        PanelLabel("Face shape · ${Face.OPTIONS[1][face.head]}")
+                        Spacer(Modifier.height(8.dp))
+                        FaceOptionRow(
+                            player = p, team = t, jerseyKey = jerseyKey,
+                            labels = Face.OPTIONS[1], selected = face.head,
+                            preview = { face.with(1, it) },
+                            onSelect = { face = face.with(1, it) },
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        PanelLabel("Brows · ${Face.OPTIONS[6][face.brows]}")
+                        Spacer(Modifier.height(8.dp))
+                        FaceOptionRow(
+                            player = p, team = t, jerseyKey = jerseyKey,
+                            labels = Face.OPTIONS[6], selected = face.brows,
+                            preview = { face.with(6, it) },
+                            onSelect = { face = face.with(6, it) },
+                        )
+                        Spacer(Modifier.height(16.dp))
                         PanelLabel("Eyes · ${Face.OPTIONS[5][face.eyes]}")
                         Spacer(Modifier.height(8.dp))
                         FaceOptionRow(
