@@ -813,9 +813,9 @@ object Previews {
             append(". ${top.school} has a ${pct(to.title)} title chance. ")
             if (champ != null) append(if (champ.id == top.id) "The defending champions are the team to catch." else "Defending champion ${champ.school} starts at No. ${pv.proj.getValue(champ.id).nat}.")
         }
-        PreviewFacts.offseason(lg, ranked)?.let { out += it }
         val ff = pv.finalFour.map { lg.team(it).school }
-        out += "Our Final Four: ${ff.dropLast(1).joinToString(", ")} and ${ff.last()}. ${lg.team(pv.sleeper).school} is the team nobody wants to see in March" +
+        // Three paragraphs: the summer's moves lead the second one.
+        out += (PreviewFacts.offseason(lg, ranked)?.let { "$it " } ?: "") + "Our Final Four: ${ff.dropLast(1).joinToString(", ")} and ${ff.last()}. ${lg.team(pv.sleeper).school} is the team nobody wants to see in March" +
             (pv.stories.firstOrNull { it.kicker == "Freshman phenom" }?.let { s -> lg.playerOrNull(s.pid)?.let { ", and ${it.name} is the freshman everyone will be talking about." } } ?: ".")
         out += (PreviewFacts.lastSeason(lg, u)?.let { "Last season ${u.school} $it. " } ?: "") + (PreviewFacts.yours(lg, u)?.let { "$it " } ?: "") +
             "${u.school} comes in at No. ${mine.nat}, picked ${ordinal(mine.confRank)} in the ${lg.conf(u.confId).abbr}, with ${NbaPreviews.chance(odds(pv, u).ncaa)} at the NCAA Tournament. Turn to the team report for the full breakdown."

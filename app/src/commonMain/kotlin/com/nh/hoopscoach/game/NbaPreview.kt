@@ -802,11 +802,12 @@ object NbaPreviews {
             (if (fc != null) "Last June the ${fc.name} won it all" + (fr?.let { " over the ${it.name}" } ?: "") + (NbaHistory.lastMvp(lg)?.let { ", and $it was the MVP. " } ?: ". ") else "") +
             "The ${top.name} lead the title race at ${pct(to.title)}. " +
             ((champ ?: fc)?.let { if (it.id == top.id) "The defending champions are the team to catch." else "The defending champion ${it.name} have ${pct(pv.proj.getValue(it.id).title).let { p -> if (p.startsWith("under")) "almost no" else "a $p" }} title chance." } ?: "")
-        PreviewFacts.offseason(lg, ranked)?.let { out += it }
+        val summer = PreviewFacts.offseason(lg, ranked)
         val east = lg.teams.filter { it.confId == 0 }.maxByOrNull { pv.proj.getValue(it.id).finals }
         val west = lg.teams.filter { it.confId == 1 }.maxByOrNull { pv.proj.getValue(it.id).finals }
-        if (east != null && west != null) out += "Our Finals: the ${east.name} against the ${west.name}. " +
+        if (east != null && west != null) out += (summer?.let { "$it " } ?: "") + "Our Finals: the ${east.name} against the ${west.name}. " +
             (pv.mvp.firstOrNull()?.let { lg.playerOrNull(it.pid) }?.let { "${it.name} opens as the MVP favorite." } ?: "")
+        if ((east == null || west == null) && summer != null) out[0] = out[0] + " " + summer
         out += (PreviewFacts.lastSeason(lg, u)?.let { "Last season the ${u.name} $it. " } ?: "") + (PreviewFacts.yours(lg, u)?.let { "$it " } ?: "") +
             "We have the ${u.name} at ${uo.w}-${uo.l}, with ${chance(uo.playoffs)} at the playoffs. Turn to the team report for the full breakdown."
         return out
