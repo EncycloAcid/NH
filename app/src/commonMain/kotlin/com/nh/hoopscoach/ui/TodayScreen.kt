@@ -90,6 +90,7 @@ private fun SeasonToday(vm: GameViewModel, lg: League) {
         if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
         if (lg.playerMode) item { ShootaroundCard(vm, lg) }
         if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
+        if (lg.playerMode) item { RivalTodayCard(vm, lg) }
         if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
         Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
         item { MidnightMadnessCard(vm, lg) }
@@ -501,6 +502,7 @@ private fun TourneyToday(vm: GameViewModel, lg: League) {
         if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
         if (lg.playerMode) item { ShootaroundCard(vm, lg) }
         if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
+        if (lg.playerMode) item { RivalTodayCard(vm, lg) }
         if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
         Rivalries.latestUserRivalry(lg)?.takeIf { it.day > Schedule.REG_DAYS }?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
         if (inEvent) item { PathStepper(b, u.id) }

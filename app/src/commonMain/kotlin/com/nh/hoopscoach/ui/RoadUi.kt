@@ -629,7 +629,7 @@ internal fun RivalPanel(vm: GameViewModel, lg: League) {
     val active = Rival.active(lg)
     val board = remember(vm.rev, lg) { Offseason.draftBoard(lg) }
     val (w, l) = Rival.record(lg)
-    Section("Your rival")
+    Section("Your rival", action = "Rivalry page", onAction = { vm.push(Route.RivalPage) })
     Panel(onClick = { vm.openPlayer(rv.id) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (active != null) { PlayerJersey(rv, lg.team(rv.teamId), 44.dp); Spacer(Modifier.width(12.dp)) }

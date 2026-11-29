@@ -59,6 +59,8 @@ fun LeagueScreen(vm: GameViewModel, lg: League) {
     LazyColumn(Modifier.fillMaxWidth(), state = listState) {
         item {
             ScreenHeader("${lg.teams.size} teams · ${lg.confs.size} conferences", "League", Season.statusLine(lg)) {
+                SmallButton("Rivalries") { vm.push(Route.Rivalries) }
+                Spacer(Modifier.width(6.dp))
                 SmallButton("Explore", primary = true) { vm.push(Route.Explore) }
             }
             Segmented(LEAGUE_TABS, vm.leagueTab, { vm.leagueTab = it }, scroll = true)

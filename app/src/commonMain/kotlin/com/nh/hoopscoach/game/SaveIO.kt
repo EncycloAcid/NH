@@ -57,6 +57,7 @@ object SaveIO {
         if (lg.pro && lg.proState?.picks?.isEmpty() == true) Picks.ensure(lg)
         // Saves from before the league kept its spread: too many 90s get brought back to the real league's.
         if (lg.pro && lg.players.count { it.teamId >= 0 && it.id != lg.heroId && Ratings.shownPro(it.ovr) >= 90 } > 30) Balance.pro(lg)
+        if (lg.pro) runCatching { NbaRivalries.ensure(lg) }
         if (!lg.pro) {
             Rivalries.ensure(lg)
             Brand.ensure(lg)

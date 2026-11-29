@@ -1057,6 +1057,11 @@ class Rivalry(
     /** The last meeting: the winner and the margin. */
     var lastWinner: Int = -1,
     var lastMargin: Int = 0,
+    /** How hot it runs (see [RivalryHeat]): close games, overtime and playoff meetings raise it, a season apart cools it. */
+    var heat: Int = 0,
+    var heatSeason: Int = 0,
+    /** The last 20 meetings, oldest first. */
+    val meetings: MutableList<RivalryMeeting> = mutableListOf(),
 ) {
     fun involves(t: Int) = a == t || b == t
     fun other(t: Int) = if (a == t) b else a
@@ -1377,6 +1382,24 @@ class RoadState(
     var rivalLeft: String = "",
     var rivalPick: Int = 0,
     var rivalDraft: Int = 0,
+    /** The Rivalry ([RivalStory]): how hot it runs and the season it was last stoked. */
+    var rivalHeat: Int = 0,
+    var rivalHeatSeason: Int = 0,
+    /** Trash talk before a duel: the game it's about, what he said, and how you answered (-1 not yet). */
+    var rivalTalkGame: Int = -1,
+    var rivalTalk: String = "",
+    var rivalTalkPick: Int = -1,
+    /** Mindset going into that game, yours and his, from the exchange. */
+    var rivalMind: Int = 0,
+    var rivalHisMind: Int = 0,
+    /** His combine, measured beside yours. */
+    var rivalCombine: CombineResult? = null,
+    /** Playoff series against him: won, lost, and the ones already counted (season * 100 + round * 10 + slot). */
+    var rivalSeriesW: Int = 0,
+    var rivalSeriesL: Int = 0,
+    val rivalSeriesKeys: MutableList<Int> = mutableListOf(),
+    /** "Who won the rivalry?" has been shown. */
+    var rivalVerdictDone: Boolean = false,
     /** Summer events: the offseason (by season) whose summer is already booked, and what happened. */
     var summer: Int = -1,
     var summerNote: String = "",
@@ -1719,6 +1742,13 @@ class BookRecord(
 /** One head-to-head game against the class rival. */
 @Serializable
 class Duel(val season: Int, val gameId: Int, val opp: Int, val me: Int, val him: Int, val won: Boolean)
+
+/** One meeting in a team rivalry: who won, the score, and whether it was a playoff (or tournament) game. */
+@Serializable
+class RivalryMeeting(
+    val season: Int, val day: Int, val gameId: Int, val winner: Int, val loser: Int,
+    val ws: Int, val ls: Int, val ot: Int = 0, val playoff: Boolean = false, val label: String = "",
+)
 
 /** Summer invitations: camps sharpen three ratings; the U19 national team raises everything a little and the profile a lot. */
 enum class SummerEvent(val label: String, val blurb: String, val boosts: List<Attr>) {

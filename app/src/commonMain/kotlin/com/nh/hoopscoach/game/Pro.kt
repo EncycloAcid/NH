@@ -803,6 +803,7 @@ object ProLeague {
      * and one for the All-Star break.
      */
     fun schedule(lg: League) {
+        runCatching { NbaRivalries.ensure(lg) }
         if (lg.teams.size != 30) { scheduleAny(lg); return }
         lg.proState?.games = GAMES
         lg.games.clear()
@@ -893,6 +894,10 @@ object ProSeason {
             val g = Game(lg.nextGameId++, lg.day, if (hiHome) s.hi else s.lo, if (hiHome) s.lo else s.hi, false, GameType.PLAYOFF, label)
             lg.addGame(g)
             s.gameIds += g.id
+            if (n == 1) {
+                runCatching { NbaRivalries.seriesStart(lg, s) }
+                runCatching { RivalStory.seriesStart(lg, s) }
+            }
         }
     }
 
@@ -1618,6 +1623,7 @@ object ProCareer {
                 p.teamId = -1
                 p.left = "Retired in ${lg.season}"
                 lg.alumni += p
+                runCatching { RivalStory.rivalRetired(lg) }
             }
             if (t.id == lg.userTeamId || p.awards.any { it.endsWith(" MVP") || it.endsWith("All-NBA 1st") }) ps.retiredThisSummer += "${p.name} (${p.age})"
         }
@@ -1981,6 +1987,8 @@ object ProCareer {
         Afterward.retireNumbers(lg)
         // The farewell: his letter, the numbers, the tributes and the coverage, on a screen of its own.
         runCatching { Farewell.retire(lg) }.onFailure { lg.news += News(lg.season, lg.day, "${h.name} announces his retirement", true) }
+        // The Rivalry: who won it?
+        runCatching { RivalStory.finale(lg, heroRetired = true) }
         // NBA teams call about their bench; colleges call too (the ending screen lists both).
         lg.proState?.jobOffers?.let { it.clear(); it += NbaCoach.retiredOffers(lg) }
     }
@@ -2007,6 +2015,8 @@ object Sim {
         runCatching { TvShow.daily(lg) }
         // Season-long storylines.
         runCatching { Storylines.daily(lg) }
+        // The Rivalry: trash talk before a duel with your rival.
+        runCatching { RivalStory.daily(lg) }
         Reactions.pass(lg)
     }
 }

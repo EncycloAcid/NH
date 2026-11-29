@@ -1,6 +1,6 @@
 # Hoops Dynasty Pro
 
-A basketball career game for **Android and PC** (version **3.9-pro.287**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
+A basketball career game for **Android and PC** (version **3.9-pro.288**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
 
 Three ways to play, all in one app:
 
@@ -14,7 +14,7 @@ The design is clean and neutral, with light and dark modes, and takes its accent
 
 ## Install
 
-Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.287.apk`.
+Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.288.apk`.
 
 | Platform | Artifact | Needs |
 | --- | --- | --- |
@@ -48,6 +48,35 @@ Every push to the branch builds Android and PC packages and publishes them on th
 - Keys: **Space**/**Enter** continue, **S** sims the day, **W** sims a week, **1-5** switch tabs, **Esc** goes back, **Ctrl+S** saves, **F1** lists them.
 - Saves live under `~/.hoopsdynasty/` (on Windows `%USERPROFILE%\.hoopsdynasty\`), with slots in `saves/`.
 - Phone and PC share one save format. Move a dynasty with **Export** / **Import Save**, or over Wi-Fi with **Settings → Phone and PC**.
+
+## What's new in 3.9-pro.288: The Rivalry
+
+**Team rivalries, in both leagues**
+- **The NBA's rivalries are real now**: 23 named rivalries, including Celtics–Lakers, the Battle of New York, Bulls–Pistons, the Battle of L.A., and the I-35 and I-10 rivalries. Past eras use the teams' old abbreviations. Each rivalry keeps an all-time series, gets the rivalry home crowd and pregame mindset, and sells out.
+- **Heat**: every rivalry runs Cold, Warm, Heated or Bitter. Close games, overtime, playoff meetings, blowouts and the series changing hands heat it up. A season apart cools it.
+- **Rivalry Week** surrounds Rivalry Night, with previews and write-ups.
+- **Rivalry series**: a playoff series between rivals gets billed as one, with news and a tag on the playoff card. A long, close series forges a new rivalry.
+- **The Rivalries hub**: open it from the League tab, or with "Rivalry hub" on a team's Rivals. It lists every rivalry by heat. Open one to see:
+  - the all-time series and the streak;
+  - every meeting and the biggest wins each way;
+  - this season's top performers;
+  - for your own team, your stance for the next meeting.
+
+**Your player's rival, a whole career**
+- **Trash talk**: before a duel your rival might take a shot at you. Your answer sets both players' mindset for that game:
+  - fire back: followers, a brash persona, and both of you locked in;
+  - stay humble;
+  - ignore it.
+- **The Rivalry page**: open it from the Me tab with "Rivalry page". It shows:
+  - both of you face to face;
+  - the head-to-head and every duel;
+  - your careers side by side;
+  - your combine against his;
+  - the **legacy edge**: rings, MVPs, All-Star nods, playoff series and the head-to-head, with a verdict ("Grant has the edge: two rings to one").
+- **Duel verdicts** show on Today. **Playoff series against him** count toward the edge.
+- **Who won the rivalry?** When either of you retires, a full-screen moment settles it: the numbers side by side, your words, and what he and the press have to say.
+
+Older saves keep everything. NBA rivalries start at 0-0 from here.
 
 ## What's new in 3.9-pro.287: no two players alike
 

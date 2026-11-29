@@ -449,6 +449,7 @@ object Road {
         val won = g.winner() == t.id
         val rivalry = lg.rivalry(g) != null
         val duel = Rival.afterGame(lg, g, line, won)
+        if (duel != null) runCatching { RivalStory.afterDuel(lg, g, duel) }
         val stakes = BigNights.stakes(lg, g)
         val stage = when (g.type) { GameType.NCAA -> 3.0; GameType.PLAYOFF -> 2.2; GameType.CONF_TOURNEY, GameType.NIT, GameType.CUP -> 1.5; else -> 1.0 } *
             (if (stakes.isNotEmpty()) 1.6 else 1.0) *

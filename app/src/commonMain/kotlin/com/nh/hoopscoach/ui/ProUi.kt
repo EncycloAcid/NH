@@ -159,6 +159,7 @@ fun ProTodayScreen(vm: GameViewModel, lg: League) {
             }
         }
         item { HeroTodayCard(vm, lg) }
+        item { RivalTodayCard(vm, lg) }
         item { CoachTodayCard(vm, lg) }
         item { AllStarInviteCard(vm, lg) }
         item { PlayerInbox(vm, lg, press = false) }
@@ -495,6 +496,7 @@ fun ProLeagueScreen(vm: GameViewModel, lg: League) {
             if (lg.phase != Phase.OFFSEASON && lg.proState?.preview?.season == lg.season) {
                 Text("Season preview ›", style = T.bodyB, color = P.accent, modifier = Modifier.clickable { vm.push(Route.NbaPreview) }.padding(horizontal = Gutter + 4.dp, vertical = 8.dp))
             }
+            Text("Rivalries ›", style = T.bodyB, color = P.accent, modifier = Modifier.clickable { vm.push(Route.Rivalries) }.padding(horizontal = Gutter + 4.dp, vertical = 4.dp))
             Spacer(Modifier.height(8.dp))
         }
         when (tab) {
@@ -650,6 +652,13 @@ internal fun PlayoffCard(vm: GameViewModel, lg: League) {
         val round = if (s.bestOf == 1) "Play-in · ${ProSeason.playInName(s)}" else ProSeason.roundName(s)
         val gameNo = if (s.done || s.bestOf == 1) "" else " · GAME ${games.size + 1}"
         Text((if (champs) "NBA CHAMPIONS" else if (out) "ELIMINATED · ${round.uppercase()}" else round.uppercase() + gameNo), style = T.label, color = if (out) P.bad else heroKicker)
+        // The Rivalry: a series between rivals, or against your own rival, is billed as one.
+        val rivalSeries = com.nh.hoopscoach.game.NbaRivalries.isRivalrySeries(lg, s)
+        val duelSeries = com.nh.hoopscoach.game.Rival.active(lg)?.let { rv -> lg.road != null && s.involves(rv.teamId) && rv.teamId != u.id } == true
+        if (rivalSeries || duelSeries) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (rivalSeries) Tag("RIVALRY SERIES", P.bad, filled = true)
+            if (duelSeries) Tag("VS YOUR RIVAL", P.gold, filled = true)
+        }
         Spacer(Modifier.height(10.dp))
         // The matchup: us, the series score, them.
         Row(verticalAlignment = Alignment.CenterVertically) {

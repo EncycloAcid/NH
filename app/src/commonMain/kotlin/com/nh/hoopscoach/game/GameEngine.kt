@@ -158,6 +158,8 @@ class GameEngine(private val lg: League, val game: Game, private val pbp: Boolea
     private val heroClutch = if (heroId >= 0) Road.clutchBonus(lg) else 0.0
     /** His hometown crowd: a lift on every shot at home when he plays for his city's team. */
     private val heroHome = if (heroId >= 0) Hometown.shotBonus(lg, game) else 0.0
+    /** The Rivalry: what the trash talk before this duel did to each side's focus. */
+    private val duelMinds: Map<Int, Double> = if (heroId >= 0) runCatching { RivalStory.minds(lg, game) }.getOrDefault(emptyMap()) else emptyMap()
     /** His father in the stands for a big game, and the gym his father made famous ([LegacyMode]). */
     private val family = if (heroSide >= 0) runCatching { LegacyMode.heroEdge(lg, game) + Shootaround.edge(lg) }.getOrDefault(0.0) else 0.0
 
@@ -211,6 +213,7 @@ class GameEngine(private val lg: League, val game: Game, private val pbp: Boolea
         p += if (o == 1) -HomeCourt.visitorShooting(court, secondHalf) else if (finalPeriod && clock < 120) HomeCourt.homeClose(court) else 0.0
         p += chem[o].first + psyche[o] * RivalryPsyche.MAKE
         if (shooter.id in homecoming) p += 0.025
+        duelMinds[shooter.id]?.let { p += it }
         if (shooter.has(Trait.CLUTCH) && abs(trail) <= 5) p += 0.03
         p += bt(shooter, shotBadge(type)) * shotBadge(type).step + (if (abs(trail) <= 5) bt(shooter, Badge.ICE_WATER) * Badge.ICE_WATER.step else 0.0)
         if (shooter.limited > 0 || shooter.hurtPlaying) p -= Injuries.LIMITED_PENALTY
@@ -1493,6 +1496,11 @@ class GameEngine(private val lg: League, val game: Game, private val pbp: Boolea
             Moments.afterGame(lg, game, buzzerBeater, forcedOt)
         }
         if (lg.pro) RecordBook.afterGame(lg, lines)
+        if (lg.pro) {
+            // The Rivalry: NBA rivalries keep a series too, and a playoff series against your rival counts.
+            runCatching { NbaRivalries.afterGame(lg, game) }
+            runCatching { RivalStory.afterPlayoffGame(lg, game) }
+        }
         if (heroSide >= 0) runCatching { lg.playerOrNull(heroId)?.let { h -> lines[heroSide][heroId]?.let { Badges.afterGame(lg, h, it, heroMakes) } } }
         if (lg.playerMode) Road.afterGame(lg, game, buzzerBeater)
         runCatching { Cards.afterGame(lg, game) }

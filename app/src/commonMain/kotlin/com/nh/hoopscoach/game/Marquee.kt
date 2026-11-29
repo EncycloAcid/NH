@@ -42,6 +42,7 @@ object Marquee {
             if (g.day == christmasDay(lg) && g.id in picks(lg, g.day, 5)) return "Christmas Day"
             if (g.day == 1 && g.id in picks(lg, 1, 3)) return "Opening Night"
             if (g.day % 3 == 0 && g.id in picks(lg, g.day, 1)) return "National TV"
+            if (NbaRivalries.isRivalryWeek(lg, g)) return "Rivalry Week"
             return ""
         }
         val h = lg.team(g.home); val a = lg.team(g.away)
@@ -69,7 +70,7 @@ object Marquee {
                 lg.news += News(lg.season, lg.day, "Christmas Day: ${xmas.size} games headlined by ${lg.team(xmas.first().away).name.substringAfterLast(' ')} at ${lg.team(xmas.first().home).name.substringAfterLast(' ')}",
                     xmas.any { it.involves(lg.userTeamId) }, -1, "marquee", "The league's showcase: $slate. The best players in the world, the whole country watching.", "Hoops Wire")
             }
-            tomorrow.filter { label(lg, it) == "Opening Night" || label(lg, it) == "National TV" }.forEach { g ->
+            tomorrow.filter { label(lg, it) == "Opening Night" || label(lg, it) == "National TV" || label(lg, it) == "Rivalry Week" }.forEach { g ->
                 val h = lg.team(g.home); val a = lg.team(g.away)
                 lg.news += News(lg.season, lg.day, "${label(lg, g)}: the ${a.name} visit the ${h.name}", g.involves(lg.userTeamId), -1, "marquee",
                     "${a.name} (${a.record}) at ${h.name} (${h.record}). " + listOfNotNull(lg.rosterOf(a).maxByOrNull { it.ovr }, lg.rosterOf(h).maxByOrNull { it.ovr }).joinToString(" against ") { it.name } + ".", "Hoops Wire", h.id)

@@ -90,6 +90,10 @@ sealed interface Route {
     /** All-Star Saturday, played: the 3-Point Contest and the Dunk Contest. */
     data object ThreeContest : Route
     data object DunkContest : Route
+    /** The Rivalry: every team rivalry, one rivalry in full, and your player against his rival. */
+    data object Rivalries : Route
+    data class RivalryDetail(val a: Int, val b: Int) : Route
+    data object RivalPage : Route
 }
 
 /** A game being watched possession by possession. */

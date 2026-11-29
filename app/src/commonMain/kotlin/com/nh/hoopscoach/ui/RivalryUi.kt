@@ -213,7 +213,7 @@ private fun ScoreLine(t: Team, score: Int, swing: Int, winner: Boolean) {
 fun RivalsList(vm: GameViewModel, lg: League, t: Team) {
     val rivals = lg.rivalsOf(t.id)
     if (rivals.isEmpty()) return
-    Section("Rivals")
+    Section("Rivals", action = "Rivalry hub", onAction = { vm.push(Route.Rivalries) })
     GroupList(rivals) { r ->
         val o = lg.team(r.other(t.id))
         val next = lg.games.filter { !it.played && it.involves(t.id) && it.involves(o.id) }.minByOrNull { it.day }
