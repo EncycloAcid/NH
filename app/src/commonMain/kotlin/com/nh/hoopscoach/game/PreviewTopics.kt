@@ -45,15 +45,43 @@ object PreviewTopics {
             out += PreviewTopic("rivalry", g.home, subject = "${lg.team(g.home).school} and ${lg.team(g.away).school}: a date to circle",
                 facts = "On day ${g.day}, ${lg.team(g.away).name} and ${lg.team(g.home).name} meet ${if (g.neutral) "at a neutral site" else "on ${lg.team(g.home).school}'s floor"} ${lg.rivalry(g)!!.name.takeIf { it.isNotBlank() }?.let { "in the $it" } ?: "in their rivalry game"}.", priority = 3.6)
         }
+        // Who left and who arrived: the biggest offseason stories on the teams that matter most.
+        val ranked = title.entries.sortedByDescending { it.value }.map { it.key }
+        val watch = (listOf(lg.userTeamId) + ranked.take(12)).distinct().mapNotNull { id -> lg.teams.getOrNull(id) }
+        watch.mapNotNull { t -> PreviewFacts.departures(lg, t).takeIf { it.isNotEmpty() }?.let { t to it } }
+            .maxByOrNull { (_, g) -> g.take(3).sumOf { it.score } }?.let { (t, g) ->
+                out += PreviewTopic("departures", t.id, subject = "${t.name}: who's gone", facts = g.take(3).joinToString("; ") { PreviewFacts.moveLine(it) },
+                    priority = 3.2 + g.take(3).sumOf { it.score } / 40 + (if (t.id == lg.userTeamId) 0.6 else 0.0))
+            }
+        watch.mapNotNull { t -> PreviewFacts.arrivals(lg, t).takeIf { it.isNotEmpty() }?.let { t to it } }
+            .maxByOrNull { (_, a) -> a.take(3).sumOf { it.score } }?.let { (t, a) ->
+                out += PreviewTopic("arrivals", t.id, a.first().pid, "${t.name}: new faces", a.take(3).joinToString("; ") { PreviewFacts.moveLine(it) },
+                    3.0 + a.take(3).sumOf { it.score } / 40 + (if (t.id == lg.userTeamId) 0.6 else 0.0))
+            }
+        // Back from an injury that cost him much of last season.
+        lg.players.filter { p -> p.teamId >= 0 && !p.out && p.injCount > 0 && p.ovr >= 72 }.mapNotNull { p ->
+            val y = p.career.lastOrNull { it.season == lg.season - 1 && (!lg.pro || it.cls == PRO_YEAR) } ?: return@mapNotNull null
+            val team = lg.teams.getOrNull(y.teamId)?.history?.lastOrNull { it.season == lg.season - 1 }?.let { it.w + it.l } ?: return@mapNotNull null
+            if (team <= 0 || y.s.gp > team * 0.55) null else Triple(p, y.s.gp, team)
+        }.maxByOrNull { it.first.ovr }?.let { (p, gp, games) ->
+            out += PreviewTopic("comeback", p.teamId, p.id, "${p.name}: the comeback",
+                "${p.name} played only $gp of ${games} games last season${p.lastPart.takeIf { it.isNotBlank() }?.let { " after a ${it.lowercase()} injury" } ?: " because of injury"}.", 3.3 + p.ovr / 100.0)
+        }
+        // A senior's last college season, or a veteran's last run.
+        lg.players.filter { p -> p.teamId >= 0 && p.ovr >= 76 && if (lg.pro) p.age >= 35 else p.year >= 4 }
+            .maxByOrNull { it.ovr }?.let { p ->
+                out += PreviewTopic("lastdance", p.teamId, p.id, "${p.name}: the last dance",
+                    if (lg.pro) "${p.name} is ${p.age}, with ${p.proYears} seasons behind him." else "${p.name} is a senior: this is his last college season.", 2.9 + p.ovr / 100.0)
+            }
         return out.sortedWith(compareByDescending<PreviewTopic> { it.priority }.thenBy { it.teamId }.thenBy { it.kind })
             .distinctBy { it.kind to it.teamId }.let { all ->
                 val kinds = mutableSetOf<String>()
-                (all.filter { kinds.add(it.kind) } + all).distinct().take(6)
+                (all.filter { kinds.add(it.kind) } + all).distinct().take(8)
             }
     }
 
     /** The issue's storylines, written for their kind of story (see [StoryDesk]). */
-    fun stories(lg: League, topics: List<PreviewTopic>) = StoryDesk.write(lg, topics)
+    fun stories(lg: League, topics: List<PreviewTopic>, college: Preview? = null, pro: NbaPreview? = null) = StoryDesk.write(lg, topics, college, pro)
 
     /**
      * Gives each story its own topic: the one whose subject it names (the longest name first, so "North Carolina and

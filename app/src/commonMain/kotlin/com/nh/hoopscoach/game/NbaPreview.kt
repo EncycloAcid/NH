@@ -48,6 +48,12 @@ class NbaPreview(
     var debates: List<TvSegment> = emptyList(),
     val reports: Map<Int, TeamPreview> = emptyMap(),
     var regularActual: Map<Int, Int> = emptyMap(),
+    /** The AI's editor's letter and your team report ([AiDesk]), when it wrote them, and who did. */
+    var aiLetter: List<String> = emptyList(),
+    var aiLetterBy: String = "",
+    val aiReports: MutableMap<Int, String> = mutableMapOf(),
+    /** Why the AI's letter didn't run, if it didn't. */
+    var aiLetterWhy: String = "",
 )
 
 object NbaPreviews {
@@ -115,8 +121,8 @@ object NbaPreviews {
         val base = NbaPreview(lg.season, proj, mvp, roy, dpoy, sixth, mip, last = lastText, lastWins = lastWins,
             reports = PreviewWriting.pro(lg, proj))
         val editor = PreviewEditor(lg.season, base.reports)
-        val topics = PreviewTopics.stories(lg, PreviewTopics.select(lg, pro = base))
-        val stories = (topics + storylines(lg, base).filter { s -> topics.none { it.teamId == s.teamId && it.pid == s.pid } }).map { editor.story(it) }
+        val topics = PreviewTopics.stories(lg, PreviewTopics.select(lg, pro = base), pro = base)
+        val stories = (topics + storylines(lg, base).filter { s -> topics.none { it.teamId == s.teamId && (it.pid == s.pid || s.kicker in setOf("The favorite", "Wide open", "Title favorite")) } }).map { editor.story(it) }
         val (rawCover, style) = Features.nbaCover(lg, base, stories)
         val cover = rawCover?.let { editor.story(it, "the cover: ${it.head}") }
         val calls = bold(lg, base)
@@ -795,12 +801,14 @@ object NbaPreviews {
         out += pick(lg, 200, "Welcome to the ${lg.season} season. ", "The ${lg.season} season tips off. ", "Basketball is back. ") +
             (if (fc != null) "Last June the ${fc.name} won it all" + (fr?.let { " over the ${it.name}" } ?: "") + (NbaHistory.lastMvp(lg)?.let { ", and $it was the MVP. " } ?: ". ") else "") +
             "The ${top.name} lead the title race at ${pct(to.title)}. " +
-            ((champ ?: fc)?.let { if (it.id == top.id) "The defending champions are the team to catch." else "The defending champion ${it.name} have a ${pct(pv.proj.getValue(it.id).title)} title chance." } ?: "")
+            ((champ ?: fc)?.let { if (it.id == top.id) "The defending champions are the team to catch." else "The defending champion ${it.name} have ${pct(pv.proj.getValue(it.id).title).let { p -> if (p.startsWith("under")) "almost no" else "a $p" }} title chance." } ?: "")
+        PreviewFacts.offseason(lg, ranked)?.let { out += it }
         val east = lg.teams.filter { it.confId == 0 }.maxByOrNull { pv.proj.getValue(it.id).finals }
         val west = lg.teams.filter { it.confId == 1 }.maxByOrNull { pv.proj.getValue(it.id).finals }
         if (east != null && west != null) out += "Our Finals: the ${east.name} against the ${west.name}. " +
             (pv.mvp.firstOrNull()?.let { lg.playerOrNull(it.pid) }?.let { "${it.name} opens as the MVP favorite." } ?: "")
-        out += "The ${u.name} come in at ${uo.w}-${uo.l} in our projection, with ${chance(uo.playoffs)} at the playoffs. Turn to the team report for the full breakdown."
+        out += (PreviewFacts.lastSeason(lg, u)?.let { "Last season the ${u.name} $it. " } ?: "") + (PreviewFacts.yours(lg, u)?.let { "$it " } ?: "") +
+            "We have the ${u.name} at ${uo.w}-${uo.l}, with ${chance(uo.playoffs)} at the playoffs. Turn to the team report for the full breakdown."
         return out
     }
 }

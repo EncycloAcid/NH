@@ -396,6 +396,8 @@ object Offseason {
         lg.news += News(lg.season, 0, if (u.ap > 0) "${u.school} opens the season ranked No. ${u.ap}" else "${u.school} opens the season unranked", true)
         val preview = Previews.build(lg)
         lg.preview = preview
+        // The AI writes the issue when it comes out (if it's on).
+        runCatching { AiDesk.maybePreview(lg.ollama, lg) }
         val top = lg.team(preview.proj.entries.first { it.value.nat == 1 }.key)
         lg.news += News(lg.season, 0, "The ${lg.season} preview is out: ${top.school} is the preseason No. 1, and ${u.school} is picked ${ordinalWord(preview.proj.getValue(u.id).confRank)} in the ${lg.conf(u.confId).abbr}")
         Season.prepareDay(lg)

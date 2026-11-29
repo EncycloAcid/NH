@@ -156,6 +156,11 @@ fun PlayerCard(vm: GameViewModel, lg: League, p: Player, modifier: Modifier = Mo
                 }
             }
             MedicalPanel(vm, lg, p)
+            Section("Scouting report")
+            Panel {
+                // Your own players write themselves; anyone else's waits for the button.
+                AiWritten(vm, lg, com.nh.hoopscoach.game.AiDesk.playerBio(lg, p), style = T.small, auto = p.id == lg.heroId || p.teamId == lg.userTeamId)
+            }
             Spacer(Modifier.height(10.dp))
             FlowRow(Modifier.padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // The style, and its family unless the name already says it ("Two-Way Guard", not "... · Two-Way & All-Around").

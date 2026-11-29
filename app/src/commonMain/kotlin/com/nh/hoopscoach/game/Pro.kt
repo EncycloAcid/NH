@@ -1300,6 +1300,8 @@ object ProSeason {
         // The preseason magazine, from 400 simulated seasons.
         val pv = NbaPreviews.build(lg)
         ps.preview = pv
+        // The AI writes the issue when it comes out (if it's on).
+        runCatching { AiDesk.maybePreview(lg.ollama, lg) }
         ps.live = emptyMap()
         ps.liveDay = 0
         if (NbaCoach.active(lg)) ps.expect = pv.proj[lg.userTeamId]?.w ?: (ProLeague.seasonGames(lg) / 2)

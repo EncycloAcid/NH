@@ -843,6 +843,16 @@ class OllamaConfig(
     var mediaEcosystem: Boolean = true,
     var championshipCelebrations: Boolean = true,
     var freeAgencyBuzz: Boolean = true,
+    /** The season preview magazines (college and NBA): the letter, the storylines and your team report. */
+    var seasonPreviews: Boolean = true,
+    /** The Rivalry: your rival's trash talk and the state of every rivalry. */
+    var rivalryWriting: Boolean = true,
+    /** Big moments: retirement letters, title parades, ring nights, awards nights, the Hall of Fame, the rivalry verdict. */
+    var bigMoments: Boolean = true,
+    /** Player bios, team identity write-ups and your career story. */
+    var profiles: Boolean = true,
+    /** Draft Night pick analysis and grades, and combine write-ups. */
+    var draftWriting: Boolean = true,
     /** AI assigns on-court personalities (confident scorer / unselfish) and scout notes. */
     var playerPersonalities: Boolean = true,
     var defaultStoryAngle: String = "balanced", // "tactical", "beat", "skeptic", "dual", "balanced"
@@ -1743,6 +1753,10 @@ class BookRecord(
 @Serializable
 class Duel(val season: Int, val gameId: Int, val opp: Int, val me: Int, val him: Int, val won: Boolean)
 
+/** A page the AI wrote, kept so it isn't written again: the text, who wrote it, and when. */
+@Serializable
+class AiNote(val text: String, val by: String = "", val season: Int = 0, val day: Int = 0)
+
 /** One meeting in a team rivalry: who won, the score, and whether it was a playoff (or tournament) game. */
 @Serializable
 class RivalryMeeting(
@@ -1877,6 +1891,8 @@ class League(
     var bubble: Bubble? = null,
     val rivals: MutableList<Rivalry> = mutableListOf(),
     var rivalsReady: Boolean = false,
+    /** AI-written pages kept with the save (see [AiDesk]): player bios, team identity, rivalries, draft grades. */
+    val aiNotes: MutableMap<String, AiNote> = mutableMapOf(),
     /** The highlight reel: upsets, buzzer-beaters and other big moments, every season. */
     val moments: MutableList<Moment> = mutableListOf(),
     /** Former players whose careers stay on record: the user's, every draft pick and All-Americans. */

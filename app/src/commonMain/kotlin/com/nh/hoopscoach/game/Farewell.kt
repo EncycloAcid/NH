@@ -39,6 +39,10 @@ class Ceremony(
     val effects: List<String> = emptyList(),
     /** A line under the title: a trophy's name, a banner. */
     val badge: String = "",
+    /** The letter as the AI rewrote it ([AiDesk.ceremonyLetter]), who wrote it, and whether it was tried. */
+    var aiLetter: List<String> = emptyList(),
+    var aiBy: String = "",
+    var aiTried: Boolean = false,
 )
 
 object Farewell {

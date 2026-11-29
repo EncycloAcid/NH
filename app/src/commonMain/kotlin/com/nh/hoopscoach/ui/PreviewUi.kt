@@ -535,7 +535,7 @@ private fun LazyListScope.contents(lg: League, pv: Preview, list: List<Pair<Stri
     item {
         Section("From the editor")
         Column(Modifier.padding(horizontal = Gutter + 4.dp)) {
-            val letter = Previews.editorsLetter(lg, pv)
+            val letter = pv.aiLetter.ifEmpty { Previews.editorsLetter(lg, pv) }
             letter.forEachIndexed { i, para ->
                 if (i == 0 && para.isNotEmpty()) Row(Modifier.padding(vertical = 4.dp)) {
                     // A drop cap opens the letter.
@@ -544,6 +544,7 @@ private fun LazyListScope.contents(lg: League, pv: Preview, list: List<Pair<Stri
                 } else Text(para, style = bodyCopy, color = P.ink, modifier = Modifier.padding(vertical = 4.dp))
             }
             Text("— The editors", style = bodyCopy.copy(fontStyle = FontStyle.Italic, fontSize = 13.sp), color = P.sub, modifier = Modifier.padding(top = 4.dp))
+            if (pv.aiLetter.isNotEmpty()) AiBadge(true, pv.aiLetterBy, Modifier.padding(top = 4.dp))
         }
         // The issue in three numbers.
         val top = topTeam(lg, pv)
@@ -634,6 +635,16 @@ private fun LazyListScope.storylines(vm: GameViewModel, lg: League, pv: Preview)
             if (genStatus.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Text(genStatus, style = T.small.copy(fontSize = 11.sp), color = if (generating) P.accent else P.bad)
+            }
+            if (com.nh.hoopscoach.game.AiDesk.on(lg.ollama, com.nh.hoopscoach.game.AiDesk.Feature.PREVIEW)) {
+                Spacer(Modifier.height(8.dp))
+                var rewriting by remember { mutableStateOf(false) }
+                SmallButton(if (rewriting) "Rewriting the issue..." else "Rewrite this issue with AI", Modifier.fillMaxWidth(), enabled = !rewriting) {
+                    rewriting = true
+                    com.nh.hoopscoach.game.AiDesk.maybePreview(lg.ollama, lg, force = true) { rewriting = false; vm.touch() }
+                }
+                Text("The editor's letter, the top storylines and your team report, rewritten from each team's offseason. Anything that fails the fact check keeps the game's version.",
+                    style = T.small.copy(fontSize = 11.sp), color = P.faint, modifier = Modifier.padding(top = 4.dp))
             }
         }
     } else item {
@@ -827,7 +838,8 @@ private fun TeamFeature(vm: GameViewModel, lg: League, pv: Preview, t: Team) {
         }
         Column(Modifier.padding(16.dp)) {
             Text(com.nh.hoopscoach.game.PreviewWriting.range(o.lo, o.median, o.hi, pr.w + pr.l), style = T.small, color = P.sub)
-            pv.reports[t.id]?.let { Text(it.overview, style = bodyCopy, color = P.ink, modifier = Modifier.padding(vertical = 8.dp)) }
+            pv.reports[t.id]?.let { Text(pv.aiReports[t.id] ?: it.overview, style = bodyCopy, color = P.ink, modifier = Modifier.padding(vertical = 8.dp)) }
+            if (pv.aiReports[t.id] != null) AiBadge(true, pv.aiLetterBy)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OddsCell(lg.conf(t.confId).abbr + " title", o.conf, ink, Modifier.weight(1f))
                 OddsCell("Final Four", o.f4, ink, Modifier.weight(1f))
@@ -921,7 +933,7 @@ private fun RankRow(vm: GameViewModel, lg: League, pv: Preview, t: Team) {
             }
         }
         val last = t.history.lastOrNull()?.takeIf { it.season == lg.season - 1 }
-        val take = pv.reports[t.id]?.overview ?: remember(t.id, lg.season) { com.nh.hoopscoach.game.Takes.college(lg, pv, t, 3) }
+        val take = pv.aiReports[t.id] ?: pv.reports[t.id]?.overview ?: remember(t.id, lg.season) { com.nh.hoopscoach.game.Takes.college(lg, pv, t, 3) }
         Column(Modifier.padding(start = 74.dp, top = 6.dp)) {
             if (last != null) Text("Last season: ${last.w}-${last.l}, ${last.result.ifEmpty { "no postseason" }}", style = T.small.copy(fontSize = 12.sp), color = P.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(take, style = T.small, color = P.ink, modifier = Modifier.padding(top = 2.dp))

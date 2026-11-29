@@ -265,6 +265,7 @@ private val NoOdds = Odds(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0)
 @Composable
 fun CollegeMagazine(vm: GameViewModel, lg: League, start: Int = 0) {
     val pv = remember(lg, lg.season) { Previews.current(lg) }
+    AiPageWatch(vm, lg) { pv.aiLetter.size * 100 + pv.aiReports.size * 10 + pv.stories.count { it.isAiGenerated } }
     fun o(t: Team) = pv.odds[t.id] ?: NoOdds
     val ranked = remember(pv) { pv.proj.entries.sortedBy { it.value.nat }.map { lg.team(it.key) } }
     val u = lg.user
@@ -423,6 +424,7 @@ fun CollegeMagazine(vm: GameViewModel, lg: League, start: Int = 0) {
 @Composable
 fun NbaMagazine(vm: GameViewModel, lg: League, start: Int = 0) {
     val pv: NbaPreview = remember(lg, lg.season) { NbaPreviews.current(lg) } ?: run { vm.back(); return }
+    AiPageWatch(vm, lg) { pv.aiLetter.size * 100 + pv.aiReports.size * 10 + pv.stories.count { it.isAiGenerated } }
     val ranked = remember(pv) { pv.proj.entries.sortedWith(compareByDescending<Map.Entry<Int, com.nh.hoopscoach.game.NbaProj>> { it.value.w }.thenByDescending { it.value.title }).map { lg.team(it.key) } }
     val u = lg.user
     val mine = pv.proj.getValue(u.id)
@@ -560,6 +562,20 @@ fun NbaMagazine(vm: GameViewModel, lg: League, start: Int = 0) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** While AI writing is on, redraws the page when the background writer finishes a piece of it. */
+@Composable
+internal fun AiPageWatch(vm: GameViewModel, lg: League, signature: () -> Int) {
+    if (!lg.ollama.enabled) return
+    androidx.compose.runtime.LaunchedEffect(lg, lg.season) {
+        var last = signature()
+        repeat(240) {
+            kotlinx.coroutines.delay(2500)
+            val now = signature()
+            if (now != last) { last = now; vm.touch() }
         }
     }
 }

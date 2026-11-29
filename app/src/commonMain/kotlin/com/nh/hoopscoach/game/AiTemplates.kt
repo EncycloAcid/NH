@@ -37,7 +37,7 @@ object AiTemplates {
     }.maxByOrNull { it.career.last { it.season == lg.season - 1 && it.teamId == t.id }.s.ppg }
 
     fun previewCopy(lg: League, t: Team, subject: Player? = null): String = buildString {
-        val name = if (lg.pro) t.name else t.school
+        val name = if (lg.pro) "the ${t.name}" else t.school
         val star = subject ?: lg.rosterOf(t).maxByOrNull { it.ovr }
         star?.let { p ->
             val position = when (p.pos) { Pos.PG -> "point guard"; Pos.SG -> "shooting guard"; Pos.SF -> "small forward"; Pos.PF -> "power forward"; Pos.C -> "center" }
@@ -50,7 +50,7 @@ object AiTemplates {
             }
         }
         if (lg.pro) lg.proState?.preview?.takeIf { it.season == lg.season }?.proj?.get(t.id)?.let { p ->
-            append("$name is projected for ${p.w}-${p.l}, with a ${p.lo}-${p.hi} win range, a ${PreviewWriting.percent(p.playoffs)} playoff chance and a ${PreviewWriting.percent(p.title)} title chance. ")
+            append("${name.replaceFirstChar { it.uppercase() }} are projected for ${p.w}-${p.l}, with a ${p.lo}-${p.hi} win range, a ${PreviewWriting.percent(p.playoffs)} playoff chance and a ${PreviewWriting.percent(p.title)} title chance. ")
         } else lg.preview?.takeIf { it.season == lg.season }?.let { pv ->
             pv.proj[t.id]?.let { p -> append("$name is projected for ${p.w}-${p.l}. ") }
             pv.odds[t.id]?.let { o -> append("The win range is ${o.lo}-${o.hi}, with a ${PreviewWriting.percent(o.ncaa)} chance of an NCAA bid and a ${PreviewWriting.percent(o.title)} title chance. ") }

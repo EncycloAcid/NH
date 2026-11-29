@@ -566,6 +566,8 @@ fun TeamPage(vm: GameViewModel, lg: League, teamId: Int) {
                 GroupList(Schedule.teamGames(lg, t.id)) { g -> GameRow(vm, lg, g, t.id) }
             }
             3 -> item {
+                Section("Team identity")
+                Panel { AiWritten(vm, lg, com.nh.hoopscoach.game.AiDesk.teamIdentity(lg, t), style = T.small, auto = t.id == lg.userTeamId) }
                 ProgramNumbers(vm, lg, t)
                 HomeCourtPanel(lg, t)
                 ApparelPanel(lg, t)

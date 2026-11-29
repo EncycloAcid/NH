@@ -68,6 +68,14 @@ fun CeremonyScreen(vm: GameViewModel, lg: League, c: Ceremony) {
     val accent = if (contrast(second, lerp(base, Color.Black, 0.5f)) >= 2.2f) second else P.gold
     val hire = c.kind == "hire"
     val choosing = c.choices.isNotEmpty()
+    // Big moments: the AI rewrites the letter while the moment is on screen (the game's stays until it's done).
+    androidx.compose.runtime.LaunchedEffect(c) {
+        if (!c.aiTried && com.nh.hoopscoach.game.AiDesk.auto(lg.ollama, com.nh.hoopscoach.game.AiDesk.Feature.MOMENTS) && c.letter.isNotEmpty()) {
+            c.aiTried = true
+            val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.nh.hoopscoach.game.AiDesk.ceremonyLetter(lg.ollama, lg, c) }
+            if (t.isAi) vm.act { c.aiLetter = t.text.split(Regex("\\n\\s*\\n")).map { it.trim() }.filter { it.isNotBlank() }; c.aiBy = t.provider }
+        }
+    }
     // The title fades in, the way a moment should.
     val fade = remember(c) { Animatable(0f) }
     LaunchedEffect(c) { fade.animateTo(1f, tween(900)) }
@@ -122,12 +130,14 @@ fun CeremonyScreen(vm: GameViewModel, lg: League, c: Ceremony) {
             item {
                 Section(c.letterTitle)
                 Panel {
-                    c.letter.forEachIndexed { i, para ->
+                    val letter = c.aiLetter.ifEmpty { c.letter }
+                    letter.forEachIndexed { i, para ->
                         Text(
                             para, style = if (c.kind != "retire") T.body else T.body.copy(fontStyle = FontStyle.Italic, lineHeight = 24.sp), color = P.ink,
-                            modifier = Modifier.padding(bottom = if (i < c.letter.lastIndex) 12.dp else 0.dp),
+                            modifier = Modifier.padding(bottom = if (i < letter.lastIndex) 12.dp else 0.dp),
                         )
                     }
+                    if (c.aiLetter.isNotEmpty()) AiBadge(true, c.aiBy, Modifier.padding(top = 8.dp))
                 }
             }
             if (choosing) item { PressConference(vm, c) }

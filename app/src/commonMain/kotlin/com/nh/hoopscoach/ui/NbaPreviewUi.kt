@@ -333,8 +333,9 @@ private fun LazyListScope.nbaContents(lg: League, pv: NbaPreview, list: List<Pai
     item {
         Section("From the editor")
         Panel {
-            NbaPreviews.letter(lg, pv).forEachIndexed { i, para -> Text(para, style = if (i == 0) T.bodyB else T.body, color = P.ink, modifier = Modifier.padding(vertical = 4.dp)) }
+            pv.aiLetter.ifEmpty { NbaPreviews.letter(lg, pv) }.forEachIndexed { i, para -> Text(para, style = if (i == 0) T.bodyB else T.body, color = P.ink, modifier = Modifier.padding(vertical = 4.dp)) }
             Text("— The editors", style = T.small.copy(fontStyle = FontStyle.Italic), color = P.sub, modifier = Modifier.padding(top = 4.dp))
+            if (pv.aiLetter.isNotEmpty()) AiBadge(true, pv.aiLetterBy, Modifier.padding(top = 4.dp))
         }
         Section("How we project")
         Panel {
@@ -397,6 +398,16 @@ private fun LazyListScope.nbaStories(vm: GameViewModel, lg: League, pv: NbaPrevi
                 Spacer(Modifier.height(6.dp))
                 Text(genStatus, style = T.small.copy(fontSize = 11.sp), color = if (generating) P.accent else P.bad)
             }
+            if (com.nh.hoopscoach.game.AiDesk.on(lg.ollama, com.nh.hoopscoach.game.AiDesk.Feature.PREVIEW)) {
+                Spacer(Modifier.height(8.dp))
+                var rewriting by remember { mutableStateOf(false) }
+                SmallButton(if (rewriting) "Rewriting the issue..." else "Rewrite this issue with AI", Modifier.fillMaxWidth(), enabled = !rewriting) {
+                    rewriting = true
+                    com.nh.hoopscoach.game.AiDesk.maybePreview(lg.ollama, lg, force = true) { rewriting = false; vm.touch() }
+                }
+                Text("The editor's letter, the top storylines and your team report, rewritten from each team's offseason. Anything that fails the fact check keeps the game's version.",
+                    style = T.small.copy(fontSize = 11.sp), color = P.faint, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     } else item {
         Spacer(Modifier.height(10.dp))
@@ -458,7 +469,7 @@ private fun LazyListScope.powerRankings(vm: GameViewModel, lg: League, pv: NbaPr
                         Text("TITLE ${odd(o.title)}", style = T.label.copy(fontSize = 9.sp), color = P.faint)
                     }
                 }
-                Text(pv.reports[t.id]?.overview ?: remember(t.id, lg.season) { com.nh.hoopscoach.game.Takes.nba(lg, pv, t, 3) }, style = T.small, color = P.ink, modifier = Modifier.padding(start = 72.dp, top = 4.dp))
+                Text(pv.aiReports[t.id] ?: pv.reports[t.id]?.overview ?: remember(t.id, lg.season) { com.nh.hoopscoach.game.Takes.nba(lg, pv, t, 3) }, style = T.small, color = P.ink, modifier = Modifier.padding(start = 72.dp, top = 4.dp))
             }
         }
     }

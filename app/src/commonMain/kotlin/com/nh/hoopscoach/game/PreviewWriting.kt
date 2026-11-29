@@ -90,16 +90,22 @@ object PreviewWriting {
             val event = if (lg.pro) "the playoffs" else "an NCAA bid"
             val forecast = "${wins[t.id] ?: 0} wins; ${chance(p, event)}"
             val status = label(p, title[t.id] ?: 0.0, deep[t.id] ?: 0.0).lowercase()
-            val overview = picker.pick(listOf(
+            val forecastLine = picker.pick(listOf(
                 "$name enters as a $status: $forecast.",
-                "The outlook at $name is $status territory, with $forecast.",
+                "The outlook is $status territory, with $forecast.",
                 "The preseason outlook puts $name in the $status conversation: $forecast.",
-                "$name has a $status profile, not a promise: $forecast.",
-                "For $name, the preseason baseline is $forecast, a $status outlook.",
-                "$name starts with $forecast; that makes this a $status forecast.",
-                "The numbers behind $name suggest $forecast and a $status season.",
-                "$name's route begins with $forecast, squarely in $status territory."
+                "It's a $status profile, not a promise: $forecast.",
+                "The preseason baseline is $forecast, a $status outlook.",
+                "The numbers suggest $forecast and a $status season.",
             ), name)
+            // The story first (how last season went, who leads this team, who left and who arrived), the forecast last.
+            val overview = listOfNotNull(
+                PreviewFacts.lastSeason(lg, t)?.let { "${PreviewFacts.Name(lg, t)} $it." },
+                lg.rosterOf(t).maxByOrNull { it.ovr }?.let { s -> "Everything starts with ${PreviewFacts.sketch(lg, s)}, ${PreviewFacts.role(s)}." },
+                PreviewFacts.departures(lg, t).firstOrNull()?.let { "The biggest loss: ${PreviewFacts.moveLine(it)}." },
+                PreviewFacts.arrivals(lg, t).firstOrNull()?.let { "The newcomer to watch: ${PreviewFacts.moveLine(it)}." },
+                forecastLine,
+            ).joinToString(" ")
             val prior = production[t.id].orEmpty().map { it.second to it.third }
             val candidates = angles(lg, t, schedule.getValue(t.id), confSchedule[t.confId] ?: 1500.0, previous[t.id], prior, picker)
             val chosen = candidates.sortedWith(compareByDescending<PreviewAngle> { it.score }.thenBy { it.kind }).take(2)

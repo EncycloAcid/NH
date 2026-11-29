@@ -462,6 +462,10 @@ internal fun DraftRecap(vm: GameViewModel, lg: League, dn: DraftState) {
             Text("Steal: ${it.name} at No. ${it.pick} (board No. ${it.rank})", style = T.small, color = P.sub)
         }
     }
+    com.nh.hoopscoach.game.AiDesk.draftClass(lg, dn)?.let { page ->
+        Section("Your class, pick by pick")
+        Panel { AiWritten(vm, lg, page, style = T.small) }
+    }
 }
 
 /** The combine: what stood out, who rose and fell, and every result (sortable). Tap a row to open him on the board. */

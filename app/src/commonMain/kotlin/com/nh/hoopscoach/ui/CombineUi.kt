@@ -85,6 +85,12 @@ fun PlayerCombineCard(vm: GameViewModel, lg: League) {
             }, style = T.bodyB, color = if (c.move > 0) P.good else if (c.move < 0) P.bad else P.ink, modifier = Modifier.padding(top = 8.dp))
             r.combineTalks.forEach { Text(it, style = T.small, color = P.sub, modifier = Modifier.padding(top = 2.dp)) }
         }
+        com.nh.hoopscoach.game.AiDesk.combine(lg)?.let { page ->
+            if (com.nh.hoopscoach.game.AiDesk.on(lg.ollama, page.feature)) {
+                Section("The scouts' report")
+                Panel { AiWritten(vm, lg, page, style = T.small) }
+            }
+        }
         return
     }
     if (!PlayerCombine.open(lg)) return

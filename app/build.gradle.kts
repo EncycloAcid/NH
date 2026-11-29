@@ -83,8 +83,8 @@ android {
         applicationId = "com.nh.hoopscoach.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 309
-        versionName = "3.9-pro.288"
+        versionCode = 310
+        versionName = "3.9-pro.289"
     }
 
     // Release signing comes from keystore.properties (kept out of git) or from

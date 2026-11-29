@@ -13,7 +13,7 @@ class Odds(val conf: Double, val ncaa: Double, val s16: Double, val f4: Double, 
 
 /** One storyline: a kicker, a headline and a few sentences, about a team or a player. */
 @Serializable
-class Story(val kicker: String, val head: String, var body: String, val teamId: Int = -1, val pid: Int = -1, val aiProvider: String = "", var fallbackReason: String = "") {
+class Story(val kicker: String, val head: String, var body: String, val teamId: Int = -1, val pid: Int = -1, var aiProvider: String = "", var fallbackReason: String = "") {
     val isAiGenerated get() = aiProvider.isNotBlank()
 }
 
@@ -75,6 +75,12 @@ class Preview(
     val reports: Map<Int, TeamPreview> = emptyMap(),
     var regularActual: Map<Int, Int> = emptyMap(),
     val letter: List<String> = emptyList(),
+    /** The AI's editor's letter and your team report ([AiDesk]), when it wrote them, and who did. */
+    var aiLetter: List<String> = emptyList(),
+    var aiLetterBy: String = "",
+    val aiReports: MutableMap<Int, String> = mutableMapOf(),
+    /** Why the AI's letter didn't run, if it didn't. */
+    var aiLetterWhy: String = "",
 )
 
 object Previews {
@@ -173,8 +179,8 @@ object Previews {
             reports = PreviewWriting.college(lg, proj, odds),
         )
         val editor = PreviewEditor(lg.season, base.reports)
-        val topics = PreviewTopics.stories(lg, PreviewTopics.select(lg, college = base))
-        val stories = (topics + storylines(lg, base).filter { s -> topics.none { it.teamId == s.teamId && it.pid == s.pid } }).map { editor.story(it) }
+        val topics = PreviewTopics.stories(lg, PreviewTopics.select(lg, college = base), college = base)
+        val stories = (topics + storylines(lg, base).filter { s -> topics.none { it.teamId == s.teamId && (it.pid == s.pid || s.kicker in setOf("The favorite", "Wide open", "Title favorite")) } }).map { editor.story(it) }
         val (rawCover, style) = Features.collegeCover(lg, base, stories)
         val cover = rawCover?.let { editor.story(it, "the cover: ${it.head}") }
         val calls = boldPredictions(lg, base)
@@ -467,15 +473,21 @@ object Previews {
         }
         out += Story(
             if (lg.playerMode) "Your team" else "Your program", head,
+            listOfNotNull(
+                PreviewFacts.lastSeason(lg, u)?.let { "Last season ${u.school} $it." },
+                PreviewFacts.yours(lg, u),
+                lg.rosterOf(u).maxByOrNull { it.ovr }?.let { s -> "The team goes as ${PreviewFacts.sketch(lg, s)} goes: ${PreviewFacts.role(s)}." },
+                PreviewFacts.identity(lg, u),
+            ).joinToString(" ", postfix = "\n\n") +
             "We have ${u.school} at No. ${up.nat}, ${ordinal(up.confRank)} in the ${lg.conf(u.confId).abbr} and ${up.w}-${up.l} (${uo.lo} to ${uo.hi} wins). " +
                 "They make the NCAA Tournament ${NbaPreviews.often(uo.ncaa)}" +
                 (if (uo.s16 >= 0.05) ", reach the Sweet 16 ${NbaPreviews.often(uo.s16)}" else "") +
                 (if (uo.conf >= 0.02) " and win the ${lg.conf(u.confId).abbr} ${NbaPreviews.often(uo.conf)}." else ", and a league title would be a surprise.") +
                 " " + (if (u.id == top.id) backLine(u) else Takes.college(lg, pv, u, 2, from = 1)) +
                 (if (!lg.playerMode) " " + when {
-                    lg.userCoach.security >= 75 -> "Coach ${lg.userCoach.last} has all the job security he needs."
-                    lg.userCoach.security >= 45 -> "Coach ${lg.userCoach.last} is safe, but the boosters expect progress."
-                    else -> "Coach ${lg.userCoach.last} needs a good year: his job security is ${lg.userCoach.security}/100."
+                    lg.userCoach.security >= 75 -> "${PreviewFacts.coach(lg, u)} has all the job security he needs."
+                    lg.userCoach.security >= 45 -> "${PreviewFacts.coach(lg, u)} is safe, but the boosters expect progress."
+                    else -> "${PreviewFacts.coach(lg, u)} needs a good year: his job security is ${lg.userCoach.security}/100."
                 } else ""),
             u.id,
         )
@@ -801,10 +813,12 @@ object Previews {
             append(". ${top.school} has a ${pct(to.title)} title chance. ")
             if (champ != null) append(if (champ.id == top.id) "The defending champions are the team to catch." else "Defending champion ${champ.school} starts at No. ${pv.proj.getValue(champ.id).nat}.")
         }
+        PreviewFacts.offseason(lg, ranked)?.let { out += it }
         val ff = pv.finalFour.map { lg.team(it).school }
         out += "Our Final Four: ${ff.dropLast(1).joinToString(", ")} and ${ff.last()}. ${lg.team(pv.sleeper).school} is the team nobody wants to see in March" +
             (pv.stories.firstOrNull { it.kicker == "Freshman phenom" }?.let { s -> lg.playerOrNull(s.pid)?.let { ", and ${it.name} is the freshman everyone will be talking about." } } ?: ".")
-        out += "${u.school} comes in at No. ${mine.nat}, picked ${ordinal(mine.confRank)} in the ${lg.conf(u.confId).abbr}, with ${NbaPreviews.chance(odds(pv, u).ncaa)} at the NCAA Tournament. Turn to the team report for the full breakdown."
+        out += (PreviewFacts.lastSeason(lg, u)?.let { "Last season ${u.school} $it. " } ?: "") + (PreviewFacts.yours(lg, u)?.let { "$it " } ?: "") +
+            "${u.school} comes in at No. ${mine.nat}, picked ${ordinal(mine.confRank)} in the ${lg.conf(u.confId).abbr}, with ${NbaPreviews.chance(odds(pv, u).ncaa)} at the NCAA Tournament. Turn to the team report for the full breakdown."
         return out
     }
 

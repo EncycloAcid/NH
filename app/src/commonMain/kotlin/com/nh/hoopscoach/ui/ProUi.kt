@@ -159,6 +159,12 @@ fun ProTodayScreen(vm: GameViewModel, lg: League) {
             }
         }
         item { HeroTodayCard(vm, lg) }
+        if (lg.hero?.proYears == 0 && lg.phase == Phase.REGULAR && lg.day <= 21) com.nh.hoopscoach.game.AiDesk.yourDraft(lg)?.let { page ->
+            item {
+                Section("Draft Night, graded")
+                Panel { AiWritten(vm, lg, page, style = T.small) }
+            }
+        }
         item { RivalTodayCard(vm, lg) }
         item { CoachTodayCard(vm, lg) }
         item { AllStarInviteCard(vm, lg) }
@@ -1015,6 +1021,12 @@ fun ProHeroScreen(vm: GameViewModel, lg: League) {
         if (vm.meTab == 0) item { FarewellPanel(vm, lg) }
         if (vm.meTab == 0) item { RacePanel(vm, lg) }
         if (vm.meTab == 0) item { AllTimePanel(vm, lg) }
+        if (vm.meTab == 0) item {
+            com.nh.hoopscoach.game.AiDesk.yourStory(lg)?.let { page ->
+                Section("Your story so far")
+                Panel { AiWritten(vm, lg, page, style = T.small) }
+            }
+        }
         if (vm.meTab == 0) item { RivalPanel(vm, lg) }
         if (vm.meTab == 1) item { ContenderPanel(vm, lg) }
         if (vm.meTab == 1) item {

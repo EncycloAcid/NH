@@ -1,6 +1,6 @@
 # Hoops Dynasty Pro
 
-A basketball career game for **Android and PC** (version **3.9-pro.288**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
+A basketball career game for **Android and PC** (version **3.9-pro.289**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
 
 Three ways to play, all in one app:
 
@@ -14,7 +14,7 @@ The design is clean and neutral, with light and dark modes, and takes its accent
 
 ## Install
 
-Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.288.apk`.
+Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.289.apk`.
 
 | Platform | Artifact | Needs |
 | --- | --- | --- |
@@ -48,6 +48,36 @@ Every push to the branch builds Android and PC packages and publishes them on th
 - Keys: **Space**/**Enter** continue, **S** sims the day, **W** sims a week, **1-5** switch tabs, **Esc** goes back, **Ctrl+S** saves, **F1** lists them.
 - Saves live under `~/.hoopsdynasty/` (on Windows `%USERPROFILE%\.hoopsdynasty\`), with slots in `saves/`.
 - Phone and PC share one save format. Move a dynasty with **Export** / **Import Save**, or over Wi-Fi with **Settings → Phone and PC**.
+
+## What's new in 3.9-pro.289: previews with something to say, and AI on more pages
+
+**Season previews (college and NBA) that tell each team's story.** They used to recite odds; now they're written from who left, who arrived and why it matters:
+- Storylines are written paragraphs, not stock one-liners:
+  - who's gone (drafted, graduated, transferred, traded, signed elsewhere), with what they did last season;
+  - the new faces (recruits with rank and hometown, transfers, trades, free agents, draft picks);
+  - the comeback from injury;
+  - a senior's or veteran's last dance;
+  - coaching changes, with the coach introduced by name and record;
+  - rivalry dates, with the real series.
+- Players are described by how they play (from their archetype) and where they rank, never by a raw overall.
+- The editor's letter covers the summer's biggest moves, and your own team's losses and additions.
+- The team report opens with last season, the star, the biggest loss and the newcomer, with the forecast last.
+- Fixed: "Coach Coach", "owns 0 of these", "the Lakers is", duplicate favorite stories.
+
+**AI writing on more pages.** Each page shows the game's version at once, then the AI's when it's written, with the AI badge. Every draft is fact-checked against the game; one that fails keeps the game's text and says why. AI pages are kept with the save, so nothing is written twice.
+- **Season preview magazine**: when the issue comes out, the AI writes the editor's letter, the top storylines and your team report from each team's offseason. "Rewrite this issue with AI" is on the Story Desk.
+- **The Rivalry**: your rival's trash talk, and "State of the rivalry" on the Rivalry page and every rivalry's page.
+- **Big moments**: the letter at retirements, title parades, ring nights, awards nights, the Hall of Fame and "Who won the rivalry?".
+- **Player and team pages**:
+  - a scouting report on every player card (written on its own for your players; a button for everyone else);
+  - "Team identity" on the team page's Program tab;
+  - "Your story so far" on the Me tab.
+- **Draft and combine**: the scouts' report on your combine, "Draft Night, graded" in your rookie season, and your class pick by pick on the NBA coach's Draft Night.
+- Each area has its own switch in AI Settings.
+- Fact-check fixes:
+  - a conference abbreviation no longer breaks a word like "NCAA";
+  - a surname of someone in the story counts as that person;
+  - "three" and "3" count as the same number.
 
 ## What's new in 3.9-pro.288: The Rivalry
 
@@ -140,6 +170,7 @@ Turn it on in **Career → Settings → AI Dynasty Intelligence**. The game alwa
   - Built for its limits: AICore answers only while the game is on screen and keeps a daily allowance per app, so the week's news goes out in one batched request (the Dispatch) and the nightly story desks wait for it, a fast sim only writes for the game it stops on, each request gets a lean fact sheet sized to its roughly 4,000-token window, replies are sized to its 256-token answers (one cut short ends on its last full sentence), the fixed instructions use AICore's prefix cache, nothing is sent while the game is off screen, a busy or out-of-allowance Nano rests instead of being retried, and if it can't answer the other provider (or the game) writes it. Settings show when it's resting; Test tries again at once.
   - **Reply length**: AICore writes 256 tokens (about 160 words) a request. Medium (512) and Long (768) ask it to continue where it stopped, in a second and third request, for longer articles and speeches (more of the on-device allowance).
 - **Weekly batch**: one request a week instead of nightly story desks (always on for Gemini Nano).
+- **New in 3.9-pro.289**: season preview magazines, the Rivalry, big moments, player and team pages, and Draft and combine. Each has a switch in AI Settings.
 
 ## Road to the League: one player's career
 

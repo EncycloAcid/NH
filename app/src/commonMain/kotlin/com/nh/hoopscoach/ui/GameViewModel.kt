@@ -240,6 +240,9 @@ class GameViewModel : ViewModel() {
         rev++
     }
 
+    /** Redraws and saves after something changed outside [act] (an AI page arriving in the background). */
+    fun touch() = bump()
+
     private fun bump() {
         rev++
         scheduleSave()

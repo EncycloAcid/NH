@@ -169,6 +169,8 @@ fun RivalryDetailScreen(vm: GameViewModel, lg: League, a: Int, b: Int) {
                     else -> "Cold right now. One close game would change that."
                 }, style = T.small, color = P.sub, modifier = Modifier.padding(top = 6.dp))
             }
+            Section("State of the rivalry")
+            Panel { AiWritten(vm, lg, com.nh.hoopscoach.game.AiDesk.rivalryState(lg, r)) }
         }
         if (next != null) item {
             Section("Next meeting")
@@ -248,7 +250,7 @@ fun RivalTodayCard(vm: GameViewModel, lg: League) {
                 Spacer(Modifier.width(8.dp))
                 Text("@${rv.name.replace(" ", "").lowercase()}", style = T.small, color = P.sub)
             }
-            Text("\"${talk.second}\"", style = T.body, color = P.ink, modifier = Modifier.padding(top = 8.dp))
+            AiWritten(vm, lg, com.nh.hoopscoach.game.AiDesk.jab(lg, talk.first.id, "\"${talk.second}\""), Modifier.padding(top = 8.dp))
             Text("How do you answer before tip-off?", style = T.small, color = P.sub, modifier = Modifier.padding(top = 8.dp))
             RivalStory.ANSWERS.forEachIndexed { i, a ->
                 Spacer(Modifier.height(6.dp))
@@ -351,6 +353,8 @@ fun RivalPageScreen(vm: GameViewModel, lg: League) {
                 }
                 Text("Rings, MVPs, All-Star nods, playoff series and the head-to-head all count.", style = T.small, color = P.faint, modifier = Modifier.padding(top = 6.dp))
             }
+            Section("State of the rivalry")
+            Panel { AiWritten(vm, lg, com.nh.hoopscoach.game.AiDesk.rivalPage(lg)) }
         }
         item { RivalTodayCard(vm, lg) }
         item {

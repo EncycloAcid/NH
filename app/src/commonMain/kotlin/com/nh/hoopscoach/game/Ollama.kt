@@ -1767,7 +1767,7 @@ object Ollama {
     }
 
     /** Generate or rewrite a complete newspaper article for a [News] item. */
-    private suspend fun groundedGenerate(
+    internal suspend fun groundedGenerate(
         config: OllamaConfig,
         lg: League,
         prompt: String,
@@ -1782,6 +1782,8 @@ object Ollama {
         articleCopy: String = "",
         eventGame: Game? = null,
         desk: OnDeviceAi.Desk? = null,
+        /** A compact fact sheet (the request carries its own facts): what Gemini Nano always gets. */
+        lean: Boolean = false,
     ): Result<AiText> {
         val dialogue = desk != null
         // Gemini Nano answers this one (it's the provider, or it takes the dialogue): about 180 words, so short formats.
@@ -1799,7 +1801,7 @@ object Ollama {
             eventGame != null -> ""
             else -> "\nARTICLE CONTEXT:\n$fallbackCopy"
         }
-        val facts = AiFacts.build(lg, prompt, extraFacts + articleExtra, extraPlayers, preview, upcoming, eventGame, lean = nano)
+        val facts = AiFacts.build(lg, prompt, extraFacts + articleExtra, extraPlayers, preview, upcoming, eventGame, lean = nano || lean)
         val requestId = AiDiagnostics.begin(config, if (prompt.contains("KEY 1:")) "Scouting report" else if (prompt.contains("KICKER:")) "Preview stories" else "Game report")
         var providerError: Throwable? = null
         var gotResponse = false

@@ -354,6 +354,12 @@ fun HeroScreen(vm: GameViewModel, lg: League) {
         if (vm.meTab == 0) item { LegacyPanel(lg) }
         if (lg.road?.press != null) item { PressCard(vm, lg) }
         if (vm.meTab == 0) item { RacePanel(vm, lg) }
+        if (vm.meTab == 0) item {
+            com.nh.hoopscoach.game.AiDesk.yourStory(lg)?.let { page ->
+                Section("Your story so far")
+                Panel { AiWritten(vm, lg, page, style = T.small) }
+            }
+        }
         if (vm.meTab == 0) item { RivalPanel(vm, lg) }
         if (vm.meTab == 1) item { ImpactPanel(vm, lg) }
         if (vm.meTab == 2) item { PracticePanel(vm, lg) }

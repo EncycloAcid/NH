@@ -1792,6 +1792,11 @@ fun AiNarrativeControlsA(
                         AiWriteEta.Desk(cfg.universityDevelopment, AiWriteSize.LONG),
                         AiWriteEta.Desk(cfg.mediaEcosystem, AiWriteSize.HEAVY),
                         AiWriteEta.Desk(cfg.freeAgencyBuzz, AiWriteSize.MEDIUM),
+                        AiWriteEta.Desk(cfg.seasonPreviews, AiWriteSize.LONG),
+                        AiWriteEta.Desk(cfg.rivalryWriting, AiWriteSize.SHORT),
+                        AiWriteEta.Desk(cfg.bigMoments, AiWriteSize.LONG),
+                        AiWriteEta.Desk(cfg.profiles, AiWriteSize.MEDIUM),
+                        AiWriteEta.Desk(cfg.draftWriting, AiWriteSize.MEDIUM),
                     ),
                 ),
                 style = T.small.copy(fontSize = 11.sp),
@@ -1866,6 +1871,11 @@ fun AiNarrativeControlsB(
         if (!lg.pro) {
             AiWriteOptionRow("College recruiting pitch letters", "AI drafts custom coach pitch letters targeting recruits' specific priorities.", cfg.recruitingPitches, { on -> vm.act { it.ollama.recruitingPitches = on } }, showEta, cfg, AiWriteSize.MEDIUM)
         }
+        AiWriteOptionRow("Season preview magazine", "AI writes the editor's letter, the storylines and your team report in the college and NBA previews, from each team's offseason.", cfg.seasonPreviews, { on -> vm.act { it.ollama.seasonPreviews = on } }, showEta, cfg, AiWriteSize.LONG)
+        AiWriteOptionRow("The Rivalry", "AI writes your rival's trash talk and the state of every rivalry.", cfg.rivalryWriting, { on -> vm.act { it.ollama.rivalryWriting = on } }, showEta, cfg, AiWriteSize.SHORT)
+        AiWriteOptionRow("Big moments", "AI writes retirement letters, title parades, ring nights, awards nights, the Hall of Fame and \"Who won the rivalry?\".", cfg.bigMoments, { on -> vm.act { it.ollama.bigMoments = on } }, showEta, cfg, AiWriteSize.LONG)
+        AiWriteOptionRow("Player and team pages", "AI writes scouting bios on player cards, team identity on team pages, and your career story.", cfg.profiles, { on -> vm.act { it.ollama.profiles = on } }, showEta, cfg, AiWriteSize.MEDIUM)
+        AiWriteOptionRow("Draft and combine", "AI writes Draft Night pick analysis and grades, and combine write-ups.", cfg.draftWriting, { on -> vm.act { it.ollama.draftWriting = on } }, showEta, cfg, AiWriteSize.MEDIUM)
         AiWriteOptionRow("Pregame rivalry previews & bad blood", "AI writes high-stakes pregame buildup and bulletin-board quotes.", cfg.pregameRivalries, { on -> vm.act { it.ollama.pregameRivalries = on } }, showEta, cfg, AiWriteSize.MEDIUM)
         AiWriteOptionRow("AI historical rivalries", "Programs, coaches, players, and fans accumulate history — including rivalries that emerge from the schedule.", cfg.historicalRivalries, { on -> vm.act { it.ollama.historicalRivalries = on } }, showEta, cfg, AiWriteSize.LONG)
         AiWriteOptionRow("AI university development", "Arenas, training centers, recruiting infrastructure, and national brand — from real budgets and upgrades.", cfg.universityDevelopment, { on -> vm.act { it.ollama.universityDevelopment = on } }, showEta, cfg, AiWriteSize.LONG)

@@ -296,7 +296,8 @@ object AiGrounding {
         val errors = mutableListOf<String>()
         val content = numericWords(canonicalText(text, facts)).lines().filterNot { it.startsWith("OUTLET:", true) || it.startsWith("REPORTER:", true) }
             .joinToString("\n") { it.replace(Regex("^(?:SCOOP|RUMOR|KEY)\\s*\\d+:"), "ITEM:").replace(Regex("^\\s*\\d+\\s*\\|"), "PID|") }
-        val numbers = number.findAll(facts.text).map { it.value }.toSet()
+        // Number words count on both sides: a sheet that says "one of the three best" lets the draft say "3" too.
+        val numbers = (number.findAll(facts.text) + number.findAll(numericWords(facts.text))).map { it.value }.toSet()
         if (number.findAll(content).any { m ->
                 val rate = m.value.endsWith('%') || Regex("^\\s*(PPG|RPG|APG|MPG|points per game|rebounds per game|assists per game)\\b", RegexOption.IGNORE_CASE).containsMatchIn(content.substring(m.range.last + 1))
                 numbers.none { normalized(m.value) == normalized(it) || (rate && equivalent(m.value, it)) }
@@ -361,7 +362,10 @@ object AiGrounding {
             "First Team", "Second Team", "Third Team", "Staff", "Hot Seat", "Baseline Sports", "Hoops Wire",
             "First Round", "Conference Semifinals", "Conference Finals", "Finals", "Play-In", "NBA Cup",
         )
-        (common + facts.phrases + HONORS).sortedByDescending { it.length }.forEach { residue = residue.replace(it, "topic", ignoreCase = true) }
+        // Whole words only: a conference's "CAA" must not eat the middle of "NCAA" and leave "Ntopic" behind.
+        (common + facts.phrases + HONORS).filter { it.isNotBlank() }.sortedByDescending { it.length }.forEach {
+            residue = residue.replace(Regex("(?<![A-Za-z0-9])" + Regex.escape(it) + "(?![A-Za-z0-9])", RegexOption.IGNORE_CASE), "topic")
+        }
         // A heading is in Title Case: HEADLINE:, a package's TITLE_HEADLINE: / AWARD_TITLE:, and the part before "|" on a
         // KEY / SCOOP / RUMOR line (a title) or a social post (the handle).
         val heading = Regex("(?i)^[A-Z_]*(?:HEADLINE|KICKER|TITLE|HEAD):")
@@ -386,6 +390,8 @@ object AiGrounding {
         Regex("\\b([A-Z][a-z]+)\\s+(?:is|are|has|went|won|lost)\\b").findAll(prose).filter { m ->
             val word = m.groupValues[1]
             if (word in subjects || word.lowercase(Locale.US) in COMMON) return@filter false
+            // A surname of someone this request is about ("Grant has the edge: 3-1") is that person, not a stranger.
+            if (facts.names.any { n -> n.split(' ').drop(1).any { it == word } }) return@filter false
             val before = prose.substring(0, m.range.first).trimEnd()
             val sentenceStart = before.isEmpty() || before.last() in ".!?:\"“”\n-—(" || before.endsWith("topic")
             if (!sentenceStart) return@filter true
