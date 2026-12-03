@@ -50,20 +50,20 @@ data class Palette(
 
 private val LightBase = Palette(
     dark = false,
-    bg = Color(0xFFF1F2F5), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF5F6F8),
-    ink = Color(0xFF11141B), sub = Color(0xFF5E6573), faint = Color(0xFF9BA1AD), line = Color(0xFFE4E7EC),
-    accent = Color(0xFF2456E5), onAccent = Color.White, accentSoft = Color(0xFFE6ECFC),
-    good = Color(0xFF15803D), bad = Color(0xFFD12C2C), warn = Color(0xFFB45309), gold = Color(0xFFB7791F),
-    hero = Color(0xFF2456E5), onHero = Color.White,
+    bg = Color(0xFFEEF2F7), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF4F7FB),
+    ink = Color(0xFF0E1525), sub = Color(0xFF526078), faint = Color(0xFF8C9AB0), line = Color(0xFFD8E0EC),
+    accent = Color(0xFF1D4ED8), onAccent = Color.White, accentSoft = Color(0xFFE3ECFD),
+    good = Color(0xFF15803D), bad = Color(0xFFDC2626), warn = Color(0xFFB45309), gold = Color(0xFFB7791F),
+    hero = Color(0xFF1D4ED8), onHero = Color.White,
 )
 
 private val DarkBase = Palette(
     dark = true,
-    bg = Color(0xFF0C0E12), surface = Color(0xFF161920), surface2 = Color(0xFF1E222B),
-    ink = Color(0xFFEEF0F4), sub = Color(0xFF9CA3B0), faint = Color(0xFF5F6674), line = Color(0xFF272C36),
-    accent = Color(0xFF6E95FF), onAccent = Color(0xFF0C0E12), accentSoft = Color(0xFF1C2540),
-    good = Color(0xFF4ADE80), bad = Color(0xFFF87171), warn = Color(0xFFFBBF24), gold = Color(0xFFFACC15),
-    hero = Color(0xFF2A4BB8), onHero = Color.White,
+    bg = Color(0xFF070B14), surface = Color(0xFF0F1624), surface2 = Color(0xFF172136),
+    ink = Color(0xFFF3F6FC), sub = Color(0xFF94A3B8), faint = Color(0xFF60708A), line = Color(0xFF23304A),
+    accent = Color(0xFF4F8BFF), onAccent = Color(0xFF070B14), accentSoft = Color(0xFF162544),
+    good = Color(0xFF34D399), bad = Color(0xFFF87171), warn = Color(0xFFFBBF24), gold = Color(0xFFFACC15),
+    hero = Color(0xFF1D3E8F), onHero = Color.White,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightBase }
@@ -202,6 +202,8 @@ object ThemePref {
             if (f.isFile) {
                 val v = f.readText().trim()
                 Mode.entries.firstOrNull { it.name.equals(v, true) }?.let { mode = it }
+            } else if (com.nh.hoopscoach.isDesktop) {
+                mode = Mode.DARK
             }
         }
     }

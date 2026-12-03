@@ -84,50 +84,21 @@ private fun SeasonToday(vm: GameViewModel, lg: League) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
             if (desktopWide) {
                 item { DesktopTodayHeroBanner(vm, lg) }
-                if (lg.playerMode) {
-                    item {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                            Column(Modifier.weight(1.15f)) {
-                                HeroTodayCard(vm, lg); PlayerInbox(vm, lg); RivalTodayCard(vm, lg)
-                                if (lg.lineage.isNotEmpty()) LegacyCard(vm, lg)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                HeroMedicalCard(vm, lg); ShootaroundCard(vm, lg); HeroBadgesCard(vm, lg); SocialStrip(vm, lg)
-                            }
-                        }
-                    }
-                }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        // Primary left column: Next game, desk & storylines, form & outlook
+                        // Primary left column: Matchup & recent form
                         Column(Modifier.weight(1.22f)) {
                             Rivalries.latestUserRivalry(lg)?.let { g -> Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) }
                             if (today != null) NextUp(vm, lg, today)
-                            MidnightMadnessCard(vm, lg)
-                            SummerTourCard(vm, lg)
-                            NcaaCaseCard(vm, lg)
-                            CoachDeskCards(vm, lg)
-                            StorylinesPanel(vm, lg)
-                            LatestMyMoment(vm, lg)
-                            PreviewCard(vm, lg)
-                            DispatchCard(vm, lg)
                             Form(vm, lg, u)
                             if (u.gp >= 8) Outlook(vm, lg)
-                            if (!lg.playerMode) GoalsCard(lg)
                         }
-                        // Secondary right column: Team leaders, conference table, injuries, national buzz
+                        // Secondary right column: Team leaders, active injuries, and quick links to sidebar hubs
                         Column(Modifier.weight(1f)) {
-                            TitleDefenseCard(lg)
-                            TvCard(vm, lg)
+                            if (lg.playerMode) HeroTodayCard(vm, lg)
                             TopPlayers(vm, lg, u)
-                            ConfSnapshot(vm, lg, u)
                             InjuryReport(vm, lg, u)
-                            PickemCard(vm, lg)
-                            BinderTodayCard(vm, lg)
-                            TopTenCard(vm, lg)
-                            MarqueeCard(vm, lg)
-                            FollowingCard(vm, lg)
-                            Headlines(vm, lg)
+                            DesktopTodayHubLinks(vm, lg)
                         }
                     }
                 }
@@ -437,7 +408,7 @@ private fun Form(vm: GameViewModel, lg: League, t: Team) {
 }
 
 @Composable
-private fun ConfSnapshot(vm: GameViewModel, lg: League, t: Team) {
+internal fun ConfSnapshot(vm: GameViewModel, lg: League, t: Team) {
     val st = Season.standings(lg, t.confId)
     val idx = st.indexOf(t)
     val shown = (st.take(4).mapIndexed { i, x -> i to x } + if (idx >= 4) listOf(idx to t) else emptyList())
@@ -526,7 +497,7 @@ fun PlayerJersey(p: Player, t: Team?, size: androidx.compose.ui.unit.Dp, plate: 
 }
 
 @Composable
-private fun Headlines(vm: GameViewModel, lg: League) {
+internal fun Headlines(vm: GameViewModel, lg: League) {
     val items = lg.news.filter { it.season == lg.season }.takeLast(6).reversed()
     if (items.isEmpty()) return
     Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })

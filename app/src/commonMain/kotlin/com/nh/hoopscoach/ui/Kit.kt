@@ -202,11 +202,22 @@ fun Section(title: String, modifier: Modifier = Modifier, action: String? = null
         }
         return
     }
-    Row(modifier.reveal().fillMaxWidth().padding(start = Gutter + 4.dp, end = if (link) Gutter - 4.dp else Gutter + 4.dp, top = if (link) 14.dp else 22.dp, bottom = if (link) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(width = 3.dp, height = 12.dp).clip(RoundedCornerShape(2.dp)).background(P.accent))
-        Spacer(Modifier.width(7.dp))
-        Text(title.uppercase(), style = T.label, color = P.sub, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, style = T.bodyB.copy(fontSize = 14.sp), color = P.accent, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onAction?.invoke() }.padding(horizontal = 8.dp, vertical = 8.dp))
+    val desktop = com.nh.hoopscoach.isDesktop
+    Row(modifier.reveal().fillMaxWidth().padding(start = Gutter + 4.dp, end = if (link) Gutter - 4.dp else Gutter + 4.dp, top = if (link) 14.dp else 20.dp, bottom = if (link) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = if (desktop) 3.5.dp else 3.dp, height = if (desktop) 14.dp else 12.dp).clip(RoundedCornerShape(2.dp)).background(P.accent))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            title.uppercase(),
+            style = T.label.copy(letterSpacing = if (desktop) 1.3.sp else 1.1.sp),
+            color = if (desktop) P.ink.copy(alpha = 0.86f) else P.sub,
+            modifier = if (desktop) Modifier else Modifier.weight(1f),
+        )
+        if (desktop) {
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f).height(1.dp).background(P.line.copy(alpha = 0.7f)))
+            if (action != null) Spacer(Modifier.width(8.dp))
+        }
+        if (action != null) Text(action, style = T.bodyB.copy(fontSize = 13.5.sp), color = P.accent, modifier = Modifier.clip(RoundedCornerShape(8.dp)).hoverClick({ onAction?.invoke() }).padding(horizontal = 8.dp, vertical = 6.dp))
     }
 }
 
@@ -222,13 +233,22 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
     val desktop = com.nh.hoopscoach.isDesktop
     val shape = when {
         print -> androidx.compose.ui.graphics.RectangleShape
-        desktop -> RoundedCornerShape(14.dp)
+        desktop -> RoundedCornerShape(12.dp)
         else -> CardShape
     }
-    // In print the plain cards lie flat on the paper; on PC, surface panels wear a crisp 1dp border.
+    val borderBrush = if (desktop && !print && !hero && P.dark) {
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), P.line))
+    } else null
+    // In print the plain cards lie flat on the paper; on PC, surface panels wear a crisp broadcast glass border.
     val m = modifier.reveal().padding(horizontal = Gutter).fillMaxWidth().clip(shape)
         .background(if (print && color == P.surface) Color.Transparent else color)
-        .then(if (desktop && !print && !hero) Modifier.border(1.dp, P.line, shape) else Modifier)
+        .then(
+            when {
+                borderBrush != null -> Modifier.border(1.dp, borderBrush, shape)
+                desktop && !print && !hero -> Modifier.border(1.dp, P.line, shape)
+                else -> Modifier
+            },
+        )
         .then(if (hero && !print) Modifier.sheen() else Modifier)
     Column((if (onClick != null) m.hoverClick(onClick, tint = if (hero) Color.White else P.ink) else m).padding(padding), content = content)
 }
@@ -323,7 +343,12 @@ fun Segmented(
     /** Horizontal screen gutter. Off inside [Panel] so the control aligns with sibling fields. */
     inset: Boolean = true,
 ) {
-    val track = Modifier.clip(RoundedCornerShape(14.dp)).background(if (P.dark) P.surface else Color(0xFFE6E8EC)).padding(3.dp)
+    val desktop = com.nh.hoopscoach.isDesktop
+    val trackShape = RoundedCornerShape(if (desktop) 11.dp else 14.dp)
+    val track = Modifier.clip(trackShape)
+        .background(if (P.dark) (if (desktop) P.bg else P.surface) else Color(0xFFE2E8F0))
+        .then(if (desktop) Modifier.border(1.dp, P.line, trackShape) else Modifier)
+        .padding(3.dp)
     val rowH = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // Where each tab sits, so the selected pill can slide from one to the next.
     val starts = remember { androidx.compose.runtime.mutableStateMapOf<Int, Int>() }
@@ -340,19 +365,20 @@ fun Segmented(
         androidx.compose.animation.core.spring(dampingRatio = 0.84f, stiffness = 460f),
         label = "pillW",
     )
-    val pillColor = if (P.dark) P.surface2 else Color.White
+    val pillColor = if (P.dark) (if (desktop) P.accentSoft else P.surface2) else Color.White
+    val pillShape = RoundedCornerShape(if (desktop) 8.dp else 11.dp)
     @Composable
     fun chip(i: Int, label: String, m: Modifier) {
         val sel = i == selected
         val fg by androidx.compose.animation.animateColorAsState(
-            if (sel) P.ink else P.sub,
+            if (sel) (if (desktop && P.dark) P.ink else P.ink) else P.sub,
             tween(240, easing = Motion.Emphasized),
             label = "tab",
         )
         Box(
             // Until the pill has measured itself, the selected tab draws its own background.
             // Every tab fills the row's height, so a label that shrank to fit stays centered with the others.
-            m.then(androidx.compose.ui.Modifier.fillMaxHeight()).clip(RoundedCornerShape(11.dp)).background(if (sel && pillW == 0) pillColor else Color.Transparent)
+            m.then(androidx.compose.ui.Modifier.fillMaxHeight()).clip(pillShape).background(if (sel && pillW == 0) pillColor else Color.Transparent)
                 .clickable { onSelect(i) }.padding(horizontal = if (scroll) 14.dp else 4.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -365,7 +391,9 @@ fun Segmented(
     fun pill() {
         if (pillW > 0) Box(
             Modifier.offset { androidx.compose.ui.unit.IntOffset(pillX, 0) }.width(with(density) { pillW.toDp() }).height(with(density) { rowH.intValue.toDp() })
-                .graphicsLayer { shadowElevation = 2f; shape = RoundedCornerShape(11.dp); clip = true }.background(pillColor),
+                .graphicsLayer { shadowElevation = 2f; shape = pillShape; clip = true }
+                .background(pillColor)
+                .then(if (desktop && P.dark) Modifier.border(1.dp, P.accent.copy(alpha = 0.5f), pillShape) else Modifier),
         )
     }
     fun Modifier.track(i: Int) = onGloballyPositioned { starts[i] = it.positionInParent().x.toInt(); widths[i] = it.size.width; rowH.intValue = it.size.height }
@@ -459,38 +487,62 @@ private fun Modifier.pressable(enabled: Boolean, onClick: () -> Unit): Modifier 
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val desktop = com.nh.hoopscoach.isDesktop
+    val shape = RoundedCornerShape(if (desktop) 10.dp else 14.dp)
+    val bgMod = if (enabled && desktop) {
+        Modifier.background(Brush.verticalGradient(listOf(P.accent, mix(P.accent, Color.Black, 0.18f))))
+            .border(1.dp, Color.White.copy(alpha = 0.2f), shape)
+    } else {
+        Modifier.background(if (enabled) P.accent else P.surface2)
+    }
     Box(
-        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(if (enabled) P.accent else P.surface2)
+        modifier.heightIn(min = if (desktop) 44.dp else 50.dp).clip(shape).then(bgMod)
             .pressable(enabled, onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { FitText(text, T.head.copy(fontSize = 16.sp), if (enabled) P.onAccent else P.faint, minScale = 0.68f) }
+    ) { FitText(text, T.head.copy(fontSize = if (desktop) 15.sp else 16.sp), if (enabled) P.onAccent else P.faint, minScale = 0.68f) }
 }
 
 @Composable
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val desktop = com.nh.hoopscoach.isDesktop
+    val shape = RoundedCornerShape(if (desktop) 10.dp else 14.dp)
+    val bgMod = if (desktop) {
+        Modifier.background(P.surface2).border(1.dp, if (enabled) P.accent.copy(alpha = 0.4f) else P.line, shape)
+    } else {
+        Modifier.background(P.accentSoft)
+    }
     Box(
-        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).background(P.accentSoft)
+        modifier.heightIn(min = if (desktop) 44.dp else 50.dp).clip(shape).then(bgMod)
             .pressable(enabled, onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { FitText(text, T.head.copy(fontSize = 16.sp), if (enabled) P.accent else P.faint, minScale = 0.68f) }
+    ) { FitText(text, T.head.copy(fontSize = if (desktop) 15.sp else 16.sp), if (enabled) P.accent else P.faint, minScale = 0.68f) }
 }
 
 @Composable
 fun SmallButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true, icon: ImageVector? = null, onClick: () -> Unit) {
+    val desktop = com.nh.hoopscoach.isDesktop
     // A risky action is outlined, never filled, so it can't be mistaken for the main one even when the team's color is red.
-    val bg = when { !enabled -> P.surface2; danger -> Color.Transparent; primary -> P.accent; else -> P.accentSoft }
-    val fg = when { !enabled -> P.faint; danger -> P.bad; primary -> P.onAccent; else -> P.accent }
-    val shape = RoundedCornerShape(11.dp)
+    val fg = when { !enabled -> P.faint; danger -> P.bad; primary -> P.onAccent; desktop -> P.ink; else -> P.accent }
+    val shape = RoundedCornerShape(if (desktop) 9.dp else 11.dp)
+    val bgMod = when {
+        !enabled -> Modifier.background(P.surface2)
+        danger -> Modifier.background(Color.Transparent).border(1.dp, P.bad.copy(alpha = 0.5f), shape)
+        primary && desktop -> Modifier.background(Brush.verticalGradient(listOf(P.accent, mix(P.accent, Color.Black, 0.16f))))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
+        primary -> Modifier.background(P.accent)
+        desktop -> Modifier.background(P.surface2).border(1.dp, P.line, shape)
+        else -> Modifier.background(P.accentSoft)
+    }
     Box(
-        modifier.heightIn(min = 38.dp).clip(shape).background(bg).then(if (danger && enabled) Modifier.border(1.dp, P.bad.copy(alpha = 0.45f), shape) else Modifier)
-            .pressable(enabled, onClick).padding(horizontal = 13.dp, vertical = 8.dp),
+        modifier.heightIn(min = if (desktop) 35.dp else 38.dp).clip(shape).then(bgMod)
+            .pressable(enabled, onClick).padding(horizontal = 13.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon == null) FitText(text, T.bodyB.copy(fontSize = 14.sp), fg, minScale = 0.8f)
+        if (icon == null) FitText(text, T.bodyB.copy(fontSize = if (desktop) 13.5.sp else 14.sp), fg, minScale = 0.8f)
         else Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            FitText(text, T.bodyB.copy(fontSize = 14.sp), fg, minScale = 0.8f)
+            FitText(text, T.bodyB.copy(fontSize = if (desktop) 13.5.sp else 14.sp), fg, minScale = 0.8f)
         }
     }
 }

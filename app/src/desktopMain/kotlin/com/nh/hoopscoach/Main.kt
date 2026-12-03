@@ -18,7 +18,7 @@ fun main() {
     val home = File(System.getProperty("user.home"), ".hoopsdynasty").apply { mkdirs() }
     PlatformContext.filesDir = home
     SaveTransfer.host = DesktopTransferHost()
-    PlatformContext.versionName = "3.9-pro.291"
+    PlatformContext.versionName = "3.9-pro.292"
     // A Windows app has no console, so errors go to a log beside the saves (the previous run's is kept).
     runCatching {
         val log = File(home, "hoops-log.txt")
@@ -112,6 +112,11 @@ private fun androidx.compose.ui.window.ApplicationScope.Game(vm: GameViewModel) 
                             com.nh.hoopscoach.ui.BigScreen.showShortcuts = false
                             true
                         }
+                        vm.stack.isNotEmpty() -> vm.back()
+                        com.nh.hoopscoach.ui.BigScreen.desktopView != com.nh.hoopscoach.ui.BigScreen.DesktopSubView.NONE -> {
+                            com.nh.hoopscoach.ui.BigScreen.desktopView = com.nh.hoopscoach.ui.BigScreen.DesktopSubView.NONE
+                            true
+                        }
                         else -> vm.back()
                     }
                 }
@@ -151,7 +156,11 @@ private fun androidx.compose.ui.window.ApplicationScope.Game(vm: GameViewModel) 
                 event.key == Key.Spacebar || event.key == Key.Enter -> vm.keyPrimary?.let { it(); true } ?: false
                 event.key == Key.S -> vm.keySim?.let { it(); true } ?: false
                 event.key == Key.W -> if (vm.league?.phase == com.nh.hoopscoach.game.Phase.REGULAR && vm.keySim != null) { vm.simDays(7); true } else false
-                event.key in TAB_KEYS -> { vm.select(com.nh.hoopscoach.ui.Tab.entries[TAB_KEYS.indexOf(event.key)]); true }
+                event.key in TAB_KEYS -> {
+                    com.nh.hoopscoach.ui.BigScreen.desktopView = com.nh.hoopscoach.ui.BigScreen.DesktopSubView.NONE
+                    vm.select(com.nh.hoopscoach.ui.Tab.entries[TAB_KEYS.indexOf(event.key)])
+                    true
+                }
                 else -> false
             }
         },

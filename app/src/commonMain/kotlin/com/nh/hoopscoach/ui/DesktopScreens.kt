@@ -56,76 +56,97 @@ fun DesktopTodayHeroBanner(vm: GameViewModel, lg: League) {
     val off = Tactics.teamRating(lg, u) { Ratings.offense(it) }
     val def = Tactics.teamRating(lg, u) { Ratings.defense(it) }
 
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(14.dp)
     val bannerBg = Brush.horizontalGradient(
         listOf(
-            mix(P.surface, P.accent, if (P.dark) 0.24f else 0.12f),
+            mix(P.surface, P.accent, if (P.dark) 0.34f else 0.16f),
+            mix(P.surface, P.hero, if (P.dark) 0.14f else 0.05f),
             P.surface,
         ),
+    )
+    val borderBrush = Brush.verticalGradient(
+        listOf(P.accent.copy(alpha = if (P.dark) 0.45f else 0.3f), P.line),
     )
 
     Column(
         Modifier.padding(horizontal = Gutter, vertical = 12.dp).fillMaxWidth()
             .clip(shape)
             .background(bannerBg)
-            .border(1.dp, P.line, shape)
-            .padding(18.dp),
+            .border(1.dp, borderBrush, shape),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.hoverClick({ vm.push(Route.TeamPage(u.id)) }).clip(RoundedCornerShape(14.dp))) {
-                TeamBadge(u, 58.dp)
+        // Vibrant team-color broadcast header bar
+        Box(
+            Modifier.fillMaxWidth().height(3.dp).background(
+                Brush.horizontalGradient(listOf(P.accent, mix(P.accent, Color.White, 0.25f), P.accent.copy(alpha = 0.15f))),
+            ),
+        )
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(66.dp).clip(RoundedCornerShape(16.dp))
+                        .background(P.bg.copy(alpha = if (P.dark) 0.55f else 0.65f))
+                        .border(1.5.dp, P.accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                        .hoverClick({ vm.push(Route.TeamPage(u.id)) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TeamBadge(u, 54.dp)
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${lg.season} · ${conf.name.uppercase()} · GAME ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} OF ${Schedule.REG_DAYS}",
+                        style = T.label.copy(fontSize = 10.5.sp, letterSpacing = 1.3.sp),
+                        color = P.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(u.school.uppercase(), style = T.title.copy(fontSize = 34.sp, lineHeight = 36.sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${u.mascot} · Coach ${lg.coachOf(u).name}",
+                        style = T.small,
+                        color = P.sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SmallButton("Calendar") { vm.push(Route.Calendar) }
+                    SmallButton("Help") { vm.push(Route.Help("")) }
+                }
             }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "${lg.season} · ${conf.name.uppercase()} · GAME ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} OF ${Schedule.REG_DAYS}",
-                    style = T.label.copy(fontSize = 10.5.sp),
-                    color = P.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DesktopKpiTile(
+                    label = "RECORD",
+                    value = u.record,
+                    sub = if (u.gp > 0) "${(u.winPct * 100).toInt()}% win rate" else "Season opener ahead",
+                    stripe = P.accent,
+                    modifier = Modifier.weight(1f),
                 )
-                Text(u.school.uppercase(), style = T.title.copy(fontSize = 30.sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${u.mascot} · Coach ${lg.coachOf(u).name}",
-                    style = T.small,
-                    color = P.sub,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                DesktopKpiTile(
+                    label = conf.abbr.uppercase(),
+                    value = u.confRecord,
+                    sub = if (confPos > 0) "${ordinal(confPos)} of ${standings.size} in ${conf.abbr}" else conf.name,
+                    stripe = P.good,
+                    modifier = Modifier.weight(1f),
+                )
+                DesktopKpiTile(
+                    label = "RANKING",
+                    value = if (u.ap in 1..25) "AP #${u.ap}" else "NR",
+                    sub = if (u.gp > 0) "NET #${u.net} · Power #${Rankings.powerRank(lg, u)}" else "Polls update weekly",
+                    accentValue = u.ap in 1..25,
+                    stripe = if (u.ap in 1..25) P.gold else P.line,
+                    modifier = Modifier.weight(1f),
+                )
+                DesktopKpiTile(
+                    label = "TEAM RATING",
+                    value = "$ovr OVR",
+                    sub = "$off OFF · $def DEF",
+                    accentValue = ovr >= 82,
+                    stripe = tier(ovr),
+                    modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SmallButton("Calendar") { vm.push(Route.Calendar) }
-                SmallButton("Help") { vm.push(Route.Help("")) }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DesktopKpiTile(
-                label = "RECORD",
-                value = u.record,
-                sub = if (u.gp > 0) "${(u.winPct * 100).toInt()}% win rate" else "Season opener ahead",
-                modifier = Modifier.weight(1f),
-            )
-            DesktopKpiTile(
-                label = conf.abbr.uppercase(),
-                value = u.confRecord,
-                sub = if (confPos > 0) "${ordinal(confPos)} of ${standings.size} in ${conf.abbr}" else conf.name,
-                modifier = Modifier.weight(1f),
-            )
-            DesktopKpiTile(
-                label = "RANKING",
-                value = if (u.ap in 1..25) "AP #${u.ap}" else "NR",
-                sub = if (u.gp > 0) "NET #${u.net} · Power #${Rankings.powerRank(lg, u)}" else "Polls update weekly",
-                accentValue = u.ap in 1..25,
-                modifier = Modifier.weight(1f),
-            )
-            DesktopKpiTile(
-                label = "TEAM RATING",
-                value = "$ovr OVR",
-                sub = "$off OFF · $def DEF",
-                accentValue = ovr >= 82,
-                modifier = Modifier.weight(1f),
-            )
         }
     }
 }
@@ -136,19 +157,22 @@ private fun DesktopKpiTile(
     value: String,
     sub: String,
     accentValue: Boolean = false,
+    stripe: Color = P.accent,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier.clip(shape)
-            .background(P.surface2.copy(alpha = if (P.dark) 0.85f else 0.9f))
-            .border(1.dp, P.line, shape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .background(P.bg.copy(alpha = if (P.dark) 0.65f else 0.78f))
+            .border(1.dp, P.line, shape),
     ) {
-        Text(label, style = T.label.copy(fontSize = 9.5.sp), color = P.faint, maxLines = 1)
-        Spacer(Modifier.height(2.dp))
-        Text(value, style = T.num.copy(fontSize = 22.sp), color = if (accentValue) P.accent else P.ink, maxLines = 1)
-        Text(sub, style = T.small.copy(fontSize = 11.5.sp), color = P.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().height(2.dp).background(stripe.copy(alpha = 0.85f)))
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(label, style = T.label.copy(fontSize = 9.5.sp, letterSpacing = 1.1.sp), color = P.faint, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text(value, style = T.num.copy(fontSize = 24.sp), color = if (accentValue) P.accent else P.ink, maxLines = 1)
+            Text(sub, style = T.small.copy(fontSize = 11.5.sp), color = P.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -272,8 +296,12 @@ fun DesktopRosterTable(vm: GameViewModel, lg: League, t: Team, mine: Boolean) {
                     modifier = Modifier.width(42.dp),
                 )
                 Text(Ratings.heightLabel(p.height), style = T.small.copy(fontSize = 12.sp), color = P.sub, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
-                Text("${shown(p.ovr)}", style = T.numSm.copy(fontSize = 16.sp), color = tier(shown(p.ovr)), textAlign = TextAlign.End, modifier = Modifier.width(46.dp))
-                Text("${shown(p.pot)}", style = T.bodyB.copy(fontSize = 13.sp), color = tier(shown(p.pot)), textAlign = TextAlign.End, modifier = Modifier.width(46.dp))
+                Box(Modifier.width(46.dp), contentAlignment = Alignment.CenterEnd) {
+                    DesktopRatingPill(shown(p.ovr), bold = true)
+                }
+                Box(Modifier.width(46.dp), contentAlignment = Alignment.CenterEnd) {
+                    DesktopRatingPill(shown(p.pot), bold = false)
+                }
                 val hasStats = p.stats.gp > 0
                 Text(if (hasStats) fmt1(p.stats.ppg) else "—", style = T.bodyB.copy(fontSize = 13.sp), color = P.ink, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
                 Text(if (hasStats) fmt1(p.stats.rpg) else "—", style = T.small.copy(fontSize = 12.5.sp), color = P.sub, textAlign = TextAlign.End, modifier = Modifier.width(46.dp))
@@ -422,14 +450,204 @@ fun DesktopStandingsTable(vm: GameViewModel, lg: League, confId: Int) {
                 Text(pctStr, style = T.small.copy(fontSize = 13.sp), color = P.sub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
                 Text(if (t.ap in 1..25) "#${t.ap}" else "—", style = T.small.copy(fontSize = 13.sp), color = if (t.ap in 1..25) P.accent else P.faint, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
                 Text(if (t.gp > 0) "#${t.net}" else "—", style = T.small.copy(fontSize = 13.sp), color = P.sub, textAlign = TextAlign.End, modifier = Modifier.width(50.dp))
-                Text("$rtg", style = T.numSm.copy(fontSize = 15.sp), color = tier(rtg), textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
+                Box(Modifier.width(48.dp), contentAlignment = Alignment.CenterEnd) {
+                    DesktopRatingPill(rtg, bold = true)
+                }
             }
             if (idx < rows.lastIndex) Hairline()
         }
     }
 }
 
+@Composable
+private fun DesktopRatingPill(value: Int, bold: Boolean = true) {
+    val c = tier(value)
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        Modifier.clip(shape)
+            .background(c.copy(alpha = if (bold) 0.18f else 0.1f))
+            .border(1.dp, c.copy(alpha = if (bold) 0.45f else 0.25f), shape)
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$value",
+            style = if (bold) T.numSm.copy(fontSize = 14.5.sp) else T.bodyB.copy(fontSize = 12.5.sp),
+            color = c,
+            maxLines = 1,
+        )
+    }
+}
+
 private fun fmt1(v: Double): String {
     val tenths = kotlin.math.round(v * 10.0).toInt()
     return "${tenths / 10}.${kotlin.math.abs(tenths % 10)}"
+}
+
+/** Compact quick-jump card on Today pointing to the dedicated desktop sidebar hubs. */
+@Composable
+fun DesktopTodayHubLinks(vm: GameViewModel, lg: League) {
+    Section("Sidebar hubs")
+    GroupList(
+        listOf(
+            Triple(
+                if (lg.playerMode) "Player Hub" else "Coach Desk",
+                if (lg.playerMode) "Inbox, medical, shootaround, badges & legacy" else "Tasks, season goals, binder, events & compliance",
+                BigScreen.DesktopSubView.OFFICE,
+            ),
+            Triple(
+                "Media & Buzz",
+                "Dispatch, storylines, TV schedule, pick'em, Top 10 & headlines",
+                BigScreen.DesktopSubView.MEDIA,
+            ),
+            Triple(
+                "Watchlist",
+                "Conference snapshot, followed programs & rivalries",
+                BigScreen.DesktopSubView.WATCHLIST,
+            ),
+        ),
+    ) { (title, sub, dest) ->
+        ListRow(onClick = { vm.stack.clear(); BigScreen.desktopView = dest }) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = T.bodyB.copy(fontSize = 14.sp), color = P.ink)
+                Text(sub, style = T.small.copy(fontSize = 12.sp), color = P.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Chevron()
+        }
+    }
+}
+
+/** Dedicated PC sidebar tab: Coach Desk (or Player Hub in Player Mode). */
+@Composable
+fun DesktopOfficeScreen(vm: GameViewModel, lg: League) {
+    val u = lg.user
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+            item {
+                ScreenHeader(
+                    "Season ${lg.season} · ${u.school}",
+                    if (lg.playerMode) "Player Hub" else "Coach Desk",
+                    if (lg.playerMode) "Inbox, medical status, shootaround, badges, rival & legacy"
+                    else "Front-office tasks, goals, binder, campus events & compliance",
+                ) {
+                    TeamBadge(u, 44.dp)
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    if (lg.playerMode) {
+                        Column(Modifier.weight(1.15f)) {
+                            PlayerInbox(vm, lg)
+                            RivalTodayCard(vm, lg)
+                            if (lg.lineage.isNotEmpty()) LegacyCard(vm, lg)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            HeroMedicalCard(vm, lg)
+                            ShootaroundCard(vm, lg)
+                            HeroBadgesCard(vm, lg)
+                            BinderTodayCard(vm, lg)
+                        }
+                    } else {
+                        Column(Modifier.weight(1.15f)) {
+                            CoachDeskCards(vm, lg)
+                            GoalsCard(lg)
+                            NcaaCaseCard(vm, lg)
+                            TitleDefenseCard(lg)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            BinderTodayCard(vm, lg)
+                            MidnightMadnessCard(vm, lg)
+                            SummerTourCard(vm, lg)
+                            InjuryReport(vm, lg, u)
+                        }
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
+    }
+}
+
+/** Dedicated PC sidebar tab: Media & Buzz (Dispatch, Storylines, TV, Pick'em, Top 10, Headlines). */
+@Composable
+fun DesktopMediaScreen(vm: GameViewModel, lg: League) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+            item {
+                ScreenHeader(
+                    "Season ${lg.season} · National Coverage",
+                    "Media & Buzz",
+                    "Dispatch, storylines, season preview, broadcasts, highlights & headlines",
+                ) {
+                    SmallButton("All news", primary = true) { vm.push(Route.News) }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1.15f)) {
+                        DispatchCard(vm, lg)
+                        StorylinesPanel(vm, lg)
+                        PreviewCard(vm, lg)
+                        LatestMyMoment(vm, lg)
+                        if (lg.playerMode) SocialStrip(vm, lg)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        TvCard(vm, lg)
+                        MarqueeCard(vm, lg)
+                        PickemCard(vm, lg)
+                        TopTenCard(vm, lg)
+                        Headlines(vm, lg)
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
+    }
+}
+
+/** Dedicated PC sidebar tab: Watchlist & Conference Snapshot. */
+@Composable
+fun DesktopWatchlistScreen(vm: GameViewModel, lg: League) {
+    val u = lg.user
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.lazy.LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+            item {
+                ScreenHeader(
+                    "Season ${lg.season} · ${lg.conf(u.confId).name}",
+                    "Watchlist",
+                    "Conference race, followed schools & coaches, and rivalry tracker",
+                ) {
+                    SmallButton("Rivalries") { vm.push(Route.Rivalries) }
+                    Spacer(Modifier.width(6.dp))
+                    SmallButton("Explore", primary = true) { vm.push(Route.Explore) }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        ConfSnapshot(vm, lg, u)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        FollowingCard(vm, lg)
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
+    }
 }

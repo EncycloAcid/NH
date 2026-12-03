@@ -78,14 +78,20 @@ object BigScreen {
     val SIDEBAR = 228.dp
     val PANEL = 320.dp
 
+    /** Dedicated PC sidebar sub-views that declutter the Today screen. */
+    enum class DesktopSubView { NONE, OFFICE, MEDIA, WATCHLIST }
+
+    /** Active PC sidebar hub view (NONE shows the standard Play tab). */
+    var desktopView by mutableStateOf(DesktopSubView.NONE)
+
     /** Whether the PC keyboard-shortcuts overlay is open (toggled by F1 or the header button). */
     var showShortcuts by mutableStateOf(false)
 
     /** Whether the PC Quick Jump Command Palette is open (toggled by Ctrl+K or the header search bar). */
     var showCommandPalette by mutableStateOf(false)
 
-    /** Whether the user has manually collapsed the right League Desk for extra table width. */
-    var showRightDesk by mutableStateOf(true)
+    /** Right League Desk defaults closed so the main screen stays uncluttered (toggleable in top header). */
+    var showRightDesk by mutableStateOf(false)
 }
 
 /** Line icons for the desktop header, sidebar, and utility controls. */
@@ -103,6 +109,9 @@ private object SideIcons {
     val Save = line("save", "M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6")
     val Keys = line("keys", "M3.5 7.5h17v9h-17z M7 10.5h.5 M10 10.5h.5 M13 10.5h.5 M16 10.5h.5 M8 13.5h8")
     val PanelRight = line("panelRight", "M4 5h16v14H4z M14.5 5v14")
+    val Desk = line("desk", "M4 7h16v12H4z M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M4 12h16")
+    val Broadcast = line("broadcast", "M4.5 17.5a9.5 9.5 0 0 1 0-11 M19.5 6.5a9.5 9.5 0 0 1 0 11 M8 14.5a4.5 4.5 0 0 1 0-5 M16 9.5a4.5 4.5 0 0 1 0 5 M12 12h.01")
+    val Watchlist = line("watchlist", "M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z")
 }
 
 /** A tab's name as this kind of career calls it. */
@@ -141,7 +150,16 @@ internal fun BigScreenShell(vm: GameViewModel, lg: League, wide: Boolean) {
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = BigScreen.CONTENT).fillMaxSize()) {
-                        Screens(vm, lg, Modifier.fillMaxSize())
+                        if (vm.stack.isEmpty() && !lg.pro && BigScreen.desktopView != BigScreen.DesktopSubView.NONE) {
+                            when (BigScreen.desktopView) {
+                                BigScreen.DesktopSubView.OFFICE -> DesktopOfficeScreen(vm, lg)
+                                BigScreen.DesktopSubView.MEDIA -> DesktopMediaScreen(vm, lg)
+                                BigScreen.DesktopSubView.WATCHLIST -> DesktopWatchlistScreen(vm, lg)
+                                BigScreen.DesktopSubView.NONE -> Screens(vm, lg, Modifier.fillMaxSize())
+                            }
+                        } else {
+                            Screens(vm, lg, Modifier.fillMaxSize())
+                        }
                     }
                 }
             }
@@ -372,19 +390,34 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
                     val where = when { game.neutral -> "NEUTRAL"; game.home == u.id -> "HOME"; else -> "AWAY" }
                     val tag = if (game.day <= Schedule.REG_DAYS) "GAME ${u.gp + 1}" else game.label.substringAfter("· ").uppercase()
                     val rival = lg.rivalry(game) != null
-                    Box(Modifier.hoverClick({ vm.push(Route.TeamPage(opp.id)) }).clip(CircleShape)) {
-                        TeamBadge(opp, 34.dp)
+                    Row(
+                        Modifier.clip(RoundedCornerShape(10.dp))
+                            .background(P.surface)
+                            .border(1.dp, if (rival) P.bad.copy(alpha = 0.5f) else P.line, RoundedCornerShape(10.dp))
+                            .hoverClick({ vm.push(Route.TeamPage(opp.id)) })
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TeamBadge(u, 28.dp)
+                        Text(
+                            if (game.home == u.id || game.neutral) "VS" else "@",
+                            style = T.label.copy(fontSize = 10.sp),
+                            color = P.faint,
+                            modifier = Modifier.padding(horizontal = 7.dp),
+                        )
+                        TeamBadge(opp, 28.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tag, style = T.label.copy(fontSize = 10.sp), color = P.accent, maxLines = 1)
+                            Tag(tag, P.accent, filled = true)
                             Tag(where, if (game.home == u.id) P.good else P.sub)
-                            if (rival) Tag("RIVALRY", P.bad)
+                            if (rival) Tag("RIVALRY", P.bad, filled = true)
                         }
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             "${if (game.home == u.id || game.neutral) "vs" else "at"} ${teamLabel(opp)} (${opp.record})",
-                            style = T.head.copy(fontSize = 15.sp),
+                            style = T.head.copy(fontSize = 15.5.sp),
                             color = P.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -441,7 +474,7 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
 
                     if (game != null) {
                         SmallButton("Sim · S") { vm.simDay() }
-                        SmallButton("Play · Space", primary = true) { vm.startLive() }
+                        SmallButton("Play Live · Space", primary = true) { vm.startLive() }
                     } else if (lg.phase == Phase.REGULAR && lg.games.any { !it.played && it.involves(u.id) && it.day <= Schedule.REG_DAYS }) {
                         SmallButton("Day · S") { vm.simDay() }
                         SmallButton("Next game · Space", primary = true) { vm.simToNextGame() }
@@ -454,7 +487,7 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
     }
 }
 
-/** A sidebar navigation row with a left accent indicator pill, hover feedback, and keyboard shortcut cap. */
+/** A sidebar navigation row with a broadcast glow active pill, left accent indicator, and shortcut cap. */
 @Composable
 private fun NavItem(
     icon: ImageVector,
@@ -464,14 +497,19 @@ private fun NavItem(
     color: Color = P.sub,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(10.dp)
+    val activeMod = if (selected) {
+        Modifier.background(Brush.horizontalGradient(listOf(P.accent.copy(alpha = if (P.dark) 0.24f else 0.14f), P.accent.copy(alpha = 0.04f))))
+            .border(1.dp, P.accent.copy(alpha = if (P.dark) 0.35f else 0.25f), shape)
+    } else Modifier
     Row(
-        Modifier.padding(horizontal = 10.dp, vertical = 2.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
-            .background(if (selected) P.accentSoft else Color.Transparent)
+        Modifier.padding(horizontal = 10.dp, vertical = 2.dp).fillMaxWidth().clip(shape)
+            .then(activeMod)
             .hoverClick(onClick).padding(start = 7.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(3.dp).height(18.dp).clip(RoundedCornerShape(2.dp))
+            Modifier.width(3.5.dp).height(18.dp).clip(RoundedCornerShape(2.dp))
                 .background(if (selected) P.accent else Color.Transparent),
         )
         Spacer(Modifier.width(9.dp))
@@ -582,16 +620,35 @@ private fun Sidebar(vm: GameViewModel, lg: League) {
 
                 SideHeading("Play")
                 Tab.entries.forEachIndexed { i, t ->
-                    val on = vm.tab == t && vm.stack.isEmpty()
+                    val on = vm.tab == t && vm.stack.isEmpty() && BigScreen.desktopView == BigScreen.DesktopSubView.NONE
                     NavItem(
                         GameIcons.tab(tabIconKind(vm, t), on),
                         tabLabel(vm, t),
                         selected = on,
                         key = if (pc) "${i + 1}" else null,
-                    ) { vm.stack.clear(); vm.select(t) }
+                    ) { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.NONE; vm.select(t) }
                 }
 
-                SideHeading("Desk")
+                if (!lg.pro) {
+                    SideHeading("Hubs")
+                    NavItem(
+                        SideIcons.Desk,
+                        if (lg.playerMode) "Player Hub" else "Coach Desk",
+                        selected = vm.stack.isEmpty() && BigScreen.desktopView == BigScreen.DesktopSubView.OFFICE,
+                    ) { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.OFFICE }
+                    NavItem(
+                        SideIcons.Broadcast,
+                        "Media & Buzz",
+                        selected = vm.stack.isEmpty() && BigScreen.desktopView == BigScreen.DesktopSubView.MEDIA,
+                    ) { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.MEDIA }
+                    NavItem(
+                        SideIcons.Watchlist,
+                        "Watchlist",
+                        selected = vm.stack.isEmpty() && BigScreen.desktopView == BigScreen.DesktopSubView.WATCHLIST,
+                    ) { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.WATCHLIST }
+                }
+
+                SideHeading("More")
                 if (!lg.pro) NavItem(MenuIcons.Calendar, "Calendar", selected = vm.stack.lastOrNull() == Route.Calendar) { vm.push(Route.Calendar) }
                 NavItem(SideIcons.News, "News", selected = vm.stack.lastOrNull() == Route.News) { vm.push(Route.News) }
                 NavItem(SideIcons.Explore, "Explore", selected = vm.stack.lastOrNull() == Route.Explore) { vm.push(Route.Explore) }
@@ -603,8 +660,10 @@ private fun Sidebar(vm: GameViewModel, lg: League) {
                 ) { vm.push(Route.Settings) }
 
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                if (vm.stack.isNotEmpty()) {
-                    NavItem(SideIcons.Back, "Back", key = if (pc) "Esc" else null, color = P.accent) { vm.back() }
+                if (vm.stack.isNotEmpty() || BigScreen.desktopView != BigScreen.DesktopSubView.NONE) {
+                    NavItem(SideIcons.Back, "Back", key = if (pc) "Esc" else null, color = P.accent) {
+                        if (vm.stack.isNotEmpty()) vm.back() else BigScreen.desktopView = BigScreen.DesktopSubView.NONE
+                    }
                 }
             }
             PlatformVerticalScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 2.dp, top = 6.dp, bottom = 6.dp))
@@ -692,8 +751,13 @@ private fun CommandPaletteDialog(vm: GameViewModel, lg: League, onDismiss: () ->
 
     val q = query.trim()
     val darkNow = P.dark
-    val quickActions = remember(lg.pro, lg.phase, darkNow) {
+    val quickActions = remember(lg.pro, lg.phase, lg.playerMode, darkNow) {
         buildList {
+            if (!lg.pro) {
+                add(Triple(if (lg.playerMode) "Player Hub" else "Coach Desk", "Tasks, goals, binder, events & compliance", { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.OFFICE }))
+                add(Triple("Media & Buzz", "Dispatch, storylines, TV, pick'em, Top 10 & headlines", { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.MEDIA }))
+                add(Triple("Watchlist", "Conference race, followed teams & rivalries", { vm.stack.clear(); BigScreen.desktopView = BigScreen.DesktopSubView.WATCHLIST }))
+            }
             add(Triple("Settings & AI Provider", "Configure Gemini, Ollama, ChatGPT, saves", { vm.push(Route.Settings) }))
             if (!lg.pro) add(Triple("Season Calendar", "View schedule and upcoming dates", { vm.push(Route.Calendar) }))
             add(Triple("League News", "All headlines and AI stories", { vm.push(Route.News) }))
