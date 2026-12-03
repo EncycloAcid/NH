@@ -219,9 +219,17 @@ fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(
     // Cards rise into place as a screen opens (see [reveal]).
     val hero = color == P.hero
     val print = LocalPrint.current
-    // In print the plain cards lie flat on the paper; colored boxes keep their color, with square corners.
-    val m = modifier.reveal().padding(horizontal = Gutter).fillMaxWidth().clip(if (print) androidx.compose.ui.graphics.RectangleShape else CardShape)
-        .background(if (print && color == P.surface) Color.Transparent else color).then(if (hero && !print) Modifier.sheen() else Modifier)
+    val desktop = com.nh.hoopscoach.isDesktop
+    val shape = when {
+        print -> androidx.compose.ui.graphics.RectangleShape
+        desktop -> RoundedCornerShape(14.dp)
+        else -> CardShape
+    }
+    // In print the plain cards lie flat on the paper; on PC, surface panels wear a crisp 1dp border.
+    val m = modifier.reveal().padding(horizontal = Gutter).fillMaxWidth().clip(shape)
+        .background(if (print && color == P.surface) Color.Transparent else color)
+        .then(if (desktop && !print && !hero) Modifier.border(1.dp, P.line, shape) else Modifier)
+        .then(if (hero && !print) Modifier.sheen() else Modifier)
     Column((if (onClick != null) m.hoverClick(onClick, tint = if (hero) Color.White else P.ink) else m).padding(padding), content = content)
 }
 

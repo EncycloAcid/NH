@@ -80,65 +80,99 @@ private fun SeasonToday(vm: GameViewModel, lg: League) {
     val today = Season.userGameToday(lg) ?: Season.nextUserGame(lg)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val twoCol = maxWidth >= 740.dp
+        val desktopWide = com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
-            item {
-                ScreenHeader("${lg.season} · Game ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} of ${Schedule.REG_DAYS}", u.school, recordLine(lg, u)) {
-                    HeaderIcon(MenuIcons.Calendar, "Calendar") { vm.push(Route.Calendar) }
-                    HelpButton(vm)
-                    TeamBadge(u, 46.dp)
-                }
-            }
-            if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
-            if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
-            if (lg.playerMode) item { ShootaroundCard(vm, lg) }
-            if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
-            if (lg.playerMode) item { RivalTodayCard(vm, lg) }
-            if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
-            Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
-            item { MidnightMadnessCard(vm, lg) }
-            item { SummerTourCard(vm, lg) }
-            item { NcaaCaseCard(vm, lg) }
-            item { CoachDeskCards(vm, lg) }
-            item { StorylinesPanel(vm, lg) }
-            item { LatestMyMoment(vm, lg) }
-            item { PreviewCard(vm, lg) }
-            if (today != null) item { NextUp(vm, lg, today) }
-            item { TitleDefenseCard(lg) }
-            item { TvCard(vm, lg) }
-            item { DispatchCard(vm, lg) }
-            item { PickemCard(vm, lg) }
-            item { BinderTodayCard(vm, lg) }
-            item { TopTenCard(vm, lg) }
-            item { MarqueeCard(vm, lg) }
-            item { InjuryReport(vm, lg, u) }
-            if (!lg.playerMode) item { GoalsCard(lg) }
-            if (twoCol && u.gp >= 8) {
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) { Form(vm, lg, u) }
-                        Column(Modifier.weight(1f)) { Outlook(vm, lg) }
+            if (desktopWide) {
+                item { DesktopTodayHeroBanner(vm, lg) }
+                if (lg.playerMode) {
+                    item {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            Column(Modifier.weight(1.15f)) {
+                                HeroTodayCard(vm, lg); PlayerInbox(vm, lg); RivalTodayCard(vm, lg)
+                                if (lg.lineage.isNotEmpty()) LegacyCard(vm, lg)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                HeroMedicalCard(vm, lg); ShootaroundCard(vm, lg); HeroBadgesCard(vm, lg); SocialStrip(vm, lg)
+                            }
+                        }
                     }
                 }
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        // Primary left column: Next game, desk & storylines, form & outlook
+                        Column(Modifier.weight(1.22f)) {
+                            Rivalries.latestUserRivalry(lg)?.let { g -> Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) }
+                            if (today != null) NextUp(vm, lg, today)
+                            MidnightMadnessCard(vm, lg)
+                            SummerTourCard(vm, lg)
+                            NcaaCaseCard(vm, lg)
+                            CoachDeskCards(vm, lg)
+                            StorylinesPanel(vm, lg)
+                            LatestMyMoment(vm, lg)
+                            PreviewCard(vm, lg)
+                            DispatchCard(vm, lg)
+                            Form(vm, lg, u)
+                            if (u.gp >= 8) Outlook(vm, lg)
+                            if (!lg.playerMode) GoalsCard(lg)
+                        }
+                        // Secondary right column: Team leaders, conference table, injuries, national buzz
+                        Column(Modifier.weight(1f)) {
+                            TitleDefenseCard(lg)
+                            TvCard(vm, lg)
+                            TopPlayers(vm, lg, u)
+                            ConfSnapshot(vm, lg, u)
+                            InjuryReport(vm, lg, u)
+                            PickemCard(vm, lg)
+                            BinderTodayCard(vm, lg)
+                            TopTenCard(vm, lg)
+                            MarqueeCard(vm, lg)
+                            FollowingCard(vm, lg)
+                            Headlines(vm, lg)
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(24.dp)) }
             } else {
+                item {
+                    ScreenHeader("${lg.season} · Game ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} of ${Schedule.REG_DAYS}", u.school, recordLine(lg, u)) {
+                        HeaderIcon(MenuIcons.Calendar, "Calendar") { vm.push(Route.Calendar) }
+                        HelpButton(vm)
+                        TeamBadge(u, 46.dp)
+                    }
+                }
+                if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
+                if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
+                if (lg.playerMode) item { ShootaroundCard(vm, lg) }
+                if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
+                if (lg.playerMode) item { RivalTodayCard(vm, lg) }
+                if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
+                Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
+                item { MidnightMadnessCard(vm, lg) }
+                item { SummerTourCard(vm, lg) }
+                item { NcaaCaseCard(vm, lg) }
+                item { CoachDeskCards(vm, lg) }
+                item { StorylinesPanel(vm, lg) }
+                item { LatestMyMoment(vm, lg) }
+                item { PreviewCard(vm, lg) }
+                if (today != null) item { NextUp(vm, lg, today) }
+                item { TitleDefenseCard(lg) }
+                item { TvCard(vm, lg) }
+                item { DispatchCard(vm, lg) }
+                item { PickemCard(vm, lg) }
+                item { BinderTodayCard(vm, lg) }
+                item { TopTenCard(vm, lg) }
+                item { MarqueeCard(vm, lg) }
+                item { InjuryReport(vm, lg, u) }
+                if (!lg.playerMode) item { GoalsCard(lg) }
                 item { Form(vm, lg, u) }
                 if (u.gp >= 8) item { Outlook(vm, lg) }
-            }
-            if (twoCol) {
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) { ConfSnapshot(vm, lg, u) }
-                        Column(Modifier.weight(1f)) { TopPlayers(vm, lg, u) }
-                    }
-                }
-            } else {
                 item { ConfSnapshot(vm, lg, u) }
+                item { FollowingCard(vm, lg) }
                 item { TopPlayers(vm, lg, u) }
+                if (lg.playerMode) item { SocialStrip(vm, lg) }
+                item { Headlines(vm, lg) }
+                item { Spacer(Modifier.height(20.dp)) }
             }
-            item { FollowingCard(vm, lg) }
-            if (lg.playerMode) item { SocialStrip(vm, lg) }
-            item { Headlines(vm, lg) }
-            item { Spacer(Modifier.height(20.dp)) }
         }
         com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
             listState,

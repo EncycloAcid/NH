@@ -1121,34 +1121,75 @@ fun LocalOllamaProviderPanel(
     var downloadStatus by remember { mutableStateOf("") }
 
         // Local Ollama
-        PrimaryButton(
-            text = if (configuring) "Auto-detecting Ollama..." else "Auto-Configure (Auto-Detect)",
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !configuring && downloadingModel == null,
-        ) {
-            onConfiguring(true)
-            onTestStatus("Detecting active Ollama instance on phone or local network...")
-            scope.launch {
-                val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
-                onConfiguring(false)
-                res.onSuccess { cfg ->
-                    onTestSuccess(true)
-                    onTestStatus(cfg.message)
-                    onAvailableModels(cfg.models)
-                    var chosen = cfg.selectedModel
-                    vm.act {
-                        it.ollama.enabled = true
-                        it.ollama.provider = "ollama"
-                        it.ollama.host = cfg.host
-                        chosen = if (it.ollama.autoPickModel) {
-                            com.nh.hoopscoach.game.Ollama.pickBestModel("ollama", cfg.models)
-                        } else cfg.selectedModel
-                        it.ollama.model = chosen
+        val isPc = com.nh.hoopscoach.isDesktop
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryButton(
+                text = if (configuring) "Detecting…" else "Auto-Configure",
+                modifier = Modifier.weight(1f),
+                enabled = !configuring && downloadingModel == null,
+            ) {
+                onConfiguring(true)
+                onTestStatus("Detecting active Ollama instance...")
+                scope.launch {
+                    val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
+                    onConfiguring(false)
+                    res.onSuccess { cfg ->
+                        onTestSuccess(true)
+                        onTestStatus(cfg.message)
+                        onAvailableModels(cfg.models)
+                        var chosen = cfg.selectedModel
+                        vm.act {
+                            it.ollama.enabled = true
+                            it.ollama.provider = "ollama"
+                            it.ollama.host = cfg.host
+                            chosen = if (it.ollama.autoPickModel) {
+                                com.nh.hoopscoach.game.Ollama.pickBestModel("ollama", cfg.models)
+                            } else cfg.selectedModel
+                            it.ollama.model = chosen
+                        }
+                        vm.toast("Configured: using $chosen")
+                    }.onFailure { err ->
+                        onTestSuccess(false)
+                        onTestStatus(err.message ?: "Could not detect Ollama")
                     }
-                    vm.toast("Configured: using $chosen")
-                }.onFailure { err ->
-                    onTestSuccess(false)
-                    onTestStatus(err.message ?: "Could not detect Ollama")
+                }
+            }
+            if (isPc) {
+                SecondaryButton(
+                    text = "Start Ollama",
+                    enabled = !configuring && downloadingModel == null,
+                ) {
+                    onConfiguring(true)
+                    onTestStatus("Starting Ollama on this PC…")
+                    scope.launch {
+                        val started = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.nh.hoopscoach.tryStartLocalOllama()
+                        }
+                        if (!started) {
+                            onConfiguring(false)
+                            onTestSuccess(false)
+                            onTestStatus("Ollama wasn't found on this PC. Install it from ollama.com/download, or switch AI provider to Gemini / Groq.")
+                            return@launch
+                        }
+                        kotlinx.coroutines.delay(2500)
+                        val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
+                        onConfiguring(false)
+                        res.onSuccess { cfg ->
+                            onTestSuccess(true)
+                            onTestStatus(cfg.message)
+                            onAvailableModels(cfg.models)
+                            vm.act {
+                                it.ollama.enabled = true
+                                it.ollama.provider = "ollama"
+                                it.ollama.host = cfg.host
+                                it.ollama.model = cfg.selectedModel
+                            }
+                            vm.toast("Ollama started & connected!")
+                        }.onFailure {
+                            onTestSuccess(false)
+                            onTestStatus("Ollama is starting up — wait a few seconds and click Auto-Configure again.")
+                        }
+                    }
                 }
             }
         }

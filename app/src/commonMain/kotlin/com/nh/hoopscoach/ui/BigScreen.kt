@@ -59,30 +59,36 @@ import com.nh.hoopscoach.game.Season
 import com.nh.hoopscoach.game.WebNode
 
 /**
- * The big-screen layout (Windows / PC window, landscape tablet): a three-column command center with
- * navigation, team card, quick search, and AI status on the left, a native desktop broadcast bar
- * and workspace in the middle, and the Live League Desk (headlines, rankings, standings) on the right.
+ * Full-bleed desktop PC application shell (Windows / macOS / Linux & landscape tablets):
+ * - Top broadcast header bar spanning the full window (brand, team chip, Ctrl+K quick search,
+ *   AI status pill, theme toggle, save, shortcuts, and collapsible League Desk toggle).
+ * - Left navigation rail with season progress card and keyboard-shortcut tabs.
+ * - Full-width center workspace (up to 1440dp) with docked matchup/sim bar and desktop data screens.
+ * - Collapsible right Live League Desk (Headlines, Top 25, Standings).
  */
 object BigScreen {
-    /** From this width the sidebar replaces the bottom bar. */
+    /** From this width the desktop shell replaces the phone bottom bar. */
     val WIDE = 900.dp
-    /** From this width the League Desk opens on the right (fits 1080p laptops at 125% and 150% DPI). */
+    /** From this width the right League Desk defaults to open (fits 1080p laptops at 125% & 150% DPI). */
     val WIDEST = 1180.dp
-    /** The widest a screen's own content gets. */
-    val CONTENT = 1020.dp
-    /** The widest a form (new career, loading) gets. */
-    val FORM = 640.dp
-    val SIDEBAR = 248.dp
-    val PANEL = 332.dp
+    /** Generous desktop workspace max width so PC monitors have no wasted dead margins. */
+    val CONTENT = 1440.dp
+    /** Form modal / new career card width on desktop. */
+    val FORM = 680.dp
+    val SIDEBAR = 228.dp
+    val PANEL = 320.dp
 
-    /** Whether the PC keyboard-shortcuts overlay is open (toggled by F1 or the sidebar button). */
+    /** Whether the PC keyboard-shortcuts overlay is open (toggled by F1 or the header button). */
     var showShortcuts by mutableStateOf(false)
 
-    /** Whether the PC Quick Search Command Palette is open (toggled by Ctrl+K or the sidebar search bar). */
+    /** Whether the PC Quick Jump Command Palette is open (toggled by Ctrl+K or the header search bar). */
     var showCommandPalette by mutableStateOf(false)
+
+    /** Whether the user has manually collapsed the right League Desk for extra table width. */
+    var showRightDesk by mutableStateOf(true)
 }
 
-/** Line icons for the sidebar's extra links and desktop controls, drawn like the tab icons. */
+/** Line icons for the desktop header, sidebar, and utility controls. */
 private object SideIcons {
     private fun line(name: String, d: String): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(addPathNodes(d), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
@@ -96,6 +102,7 @@ private object SideIcons {
     val Moon = line("moon", "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z")
     val Save = line("save", "M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6")
     val Keys = line("keys", "M3.5 7.5h17v9h-17z M7 10.5h.5 M10 10.5h.5 M13 10.5h.5 M16 10.5h.5 M8 13.5h8")
+    val PanelRight = line("panelRight", "M4 5h16v14H4z M14.5 5v14")
 }
 
 /** A tab's name as this kind of career calls it. */
@@ -106,37 +113,43 @@ internal fun tabLabel(vm: GameViewModel, t: Tab): String =
 
 @Composable
 internal fun BigScreenShell(vm: GameViewModel, lg: League, wide: Boolean) {
-    Row(Modifier.fillMaxSize().background(P.bg)) {
-        Sidebar(vm, lg)
-        // Subtle 1dp vertical divider between sidebar and main workspace.
-        Box(Modifier.width(1.dp).fillMaxHeight().background(P.line))
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            // Docked desktop top command bar: flat native broadcast strip anchored cleanly at the top.
-            val flowOnScreen = vm.tab == Tab.TODAY && (lg.phase == Phase.WRAP_UP || lg.phase == Phase.OFFSEASON)
-            if (vm.stack.isEmpty() && !flowOnScreen) {
-                Box(
-                    Modifier.fillMaxWidth().background(P.surface),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.widthIn(max = BigScreen.CONTENT).fillMaxWidth()) {
-                        if (lg.pro) {
-                            Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) { ProContinueBar(vm, lg) }
-                        } else {
-                            DesktopContinueBar(vm, lg)
+    Column(Modifier.fillMaxSize().background(P.bg)) {
+        // Full-bleed desktop broadcast top header spanning the entire window.
+        DesktopTopHeader(vm, lg, canShowDesk = wide)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(P.line))
+
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            Sidebar(vm, lg)
+            Box(Modifier.width(1.dp).fillMaxHeight().background(P.line))
+
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                val flowOnScreen = vm.tab == Tab.TODAY && (lg.phase == Phase.WRAP_UP || lg.phase == Phase.OFFSEASON)
+                if (vm.stack.isEmpty() && !flowOnScreen) {
+                    Box(
+                        Modifier.fillMaxWidth().background(P.surface2.copy(alpha = if (P.dark) 0.72f else 0.92f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.widthIn(max = BigScreen.CONTENT).fillMaxWidth()) {
+                            if (lg.pro) {
+                                Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { ProContinueBar(vm, lg) }
+                            } else {
+                                DesktopContinueBar(vm, lg)
+                            }
                         }
                     }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(P.line))
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(P.line))
-            }
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.widthIn(max = BigScreen.CONTENT).fillMaxSize()) {
-                    Screens(vm, lg, Modifier.fillMaxSize())
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = BigScreen.CONTENT).fillMaxSize()) {
+                        Screens(vm, lg, Modifier.fillMaxSize())
+                    }
                 }
             }
-        }
-        if (wide) {
-            Box(Modifier.width(1.dp).fillMaxHeight().background(P.line))
-            LeaguePanel(vm, lg)
+
+            if (wide && BigScreen.showRightDesk) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(P.line))
+                LeaguePanel(vm, lg)
+            }
         }
     }
     if (BigScreen.showShortcuts) {
@@ -144,6 +157,166 @@ internal fun BigScreenShell(vm: GameViewModel, lg: League, wide: Boolean) {
     }
     if (BigScreen.showCommandPalette) {
         CommandPaletteDialog(vm, lg) { BigScreen.showCommandPalette = false }
+    }
+}
+
+/**
+ * Full-bleed desktop application header bar: brand identity, clickable team status chip,
+ * centered Ctrl+K quick jump search bar, live AI status pill, theme toggle, save, shortcuts,
+ * and collapsible League Desk toggle.
+ */
+@Composable
+private fun DesktopTopHeader(vm: GameViewModel, lg: League, canShowDesk: Boolean) {
+    val u = lg.user
+    val pc = com.nh.hoopscoach.SaveTransfer.host != null
+    val darkNow = P.dark
+    val (aiTitle, _, aiState) = aiStatusSummary(lg.ollama)
+    val aiDot = when (aiState) {
+        2 -> P.good
+        1 -> P.warn
+        else -> P.faint
+    }
+
+    Column(Modifier.fillMaxWidth().background(P.surface)) {
+        // Subtle 2dp team-color broadcast stripe across the very top of the window.
+        Box(
+            Modifier.fillMaxWidth().height(2.dp).background(
+                Brush.horizontalGradient(listOf(P.accent, mix(P.accent, P.hero, 0.5f), P.accent.copy(alpha = 0.25f))),
+            ),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Brand + Pro badge
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Brush.linearGradient(listOf(P.accent, mix(P.accent, P.hero, 0.55f)))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("H", style = T.h2.copy(fontSize = 16.sp), color = P.onAccent)
+                }
+                Spacer(Modifier.width(9.dp))
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("HOOPS DYNASTY", style = T.label.copy(fontSize = 11.5.sp, letterSpacing = 1.2.sp), color = P.ink)
+                        Box(
+                            Modifier.clip(RoundedCornerShape(4.dp)).background(P.accentSoft).padding(horizontal = 5.dp, vertical = 1.dp),
+                        ) {
+                            Text("PRO", style = T.label.copy(fontSize = 9.sp, letterSpacing = 0.7.sp), color = P.accent)
+                        }
+                    }
+                    Text("Season ${lg.season} · ${Season.statusLine(lg)}", style = T.small.copy(fontSize = 11.sp), color = P.faint, maxLines = 1)
+                }
+            }
+
+            Box(Modifier.width(1.dp).height(24.dp).background(P.line))
+
+            // Clickable active team status pill
+            Row(
+                Modifier.clip(RoundedCornerShape(9.dp))
+                    .background(P.surface2)
+                    .border(1.dp, P.line, RoundedCornerShape(9.dp))
+                    .hoverClick({ vm.push(Route.TeamPage(u.id)) })
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TeamBadge(u, 22.dp)
+                Spacer(Modifier.width(7.dp))
+                Text(if (lg.pro) u.abbr else u.school, style = T.bodyB.copy(fontSize = 13.sp), color = P.ink, maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                Text("${u.w}-${u.l}", style = T.small.copy(fontSize = 12.sp), color = P.sub)
+                if (!lg.pro && u.ap in 1..25) {
+                    Spacer(Modifier.width(6.dp))
+                    Text("#${u.ap}", style = T.label.copy(fontSize = 10.sp), color = P.accent)
+                }
+            }
+
+            // Centered Quick Jump search bar
+            if (pc) {
+                Row(
+                    Modifier.weight(1f).widthIn(min = 180.dp, max = 420.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(P.bg)
+                        .border(1.dp, P.line, RoundedCornerShape(9.dp))
+                        .hoverClick({ BigScreen.showCommandPalette = true })
+                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(SideIcons.Search, "Quick search", tint = P.faint, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Search teams, players, coaches, actions…",
+                        style = T.small.copy(fontSize = 12.5.sp),
+                        color = P.faint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    KeyCap("Ctrl+K")
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+
+            // AI status pill (one-click to Settings & AI)
+            Row(
+                Modifier.clip(RoundedCornerShape(9.dp))
+                    .background(P.surface2)
+                    .border(1.dp, if (aiState == 2) P.good.copy(alpha = 0.4f) else P.line, RoundedCornerShape(9.dp))
+                    .hoverClick({ vm.push(Route.Settings) })
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(aiDot))
+                Spacer(Modifier.width(6.dp))
+                Text(aiTitle, style = T.small.copy(fontSize = 12.sp), color = P.ink, maxLines = 1)
+            }
+
+            if (pc) {
+                HeaderToolIcon(if (darkNow) SideIcons.Sun else SideIcons.Moon, if (darkNow) "Light theme (Ctrl+D)" else "Dark theme (Ctrl+D)") {
+                    ThemePref.cycle(darkNow)
+                    vm.toast("Theme: ${ThemePref.mode.label}")
+                }
+                HeaderToolIcon(SideIcons.Save, "Save dynasty (Ctrl+S)") {
+                    vm.saveSoon()
+                    vm.toast("Saved")
+                }
+                HeaderToolIcon(SideIcons.Keys, "Keyboard shortcuts (F1)") {
+                    BigScreen.showShortcuts = true
+                }
+                if (canShowDesk) {
+                    HeaderToolIcon(
+                        SideIcons.PanelRight,
+                        if (BigScreen.showRightDesk) "Hide League Desk" else "Show League Desk",
+                        active = BigScreen.showRightDesk,
+                    ) {
+                        BigScreen.showRightDesk = !BigScreen.showRightDesk
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderToolIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (active) P.accentSoft else P.surface2)
+            .border(1.dp, if (active) P.accent.copy(alpha = 0.45f) else P.line, RoundedCornerShape(8.dp))
+            .hoverClick(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = if (active) P.accent else P.sub, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -170,7 +343,7 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
     DisposableEffect(Unit) { onDispose { vm.keyPrimary = null; vm.keySim = null } }
 
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (lg.phase) {
@@ -185,7 +358,7 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
                     )
                     Text(
                         if (draft) "Back to the green room" else if (done) "See how it ended" else if (lg.phase == Phase.WRAP_UP) "Review the ${lg.season} season" else "Pick up where you left off",
-                        style = T.head.copy(fontSize = 15.5.sp),
+                        style = T.head.copy(fontSize = 15.sp),
                         color = P.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -200,18 +373,18 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
                     val tag = if (game.day <= Schedule.REG_DAYS) "GAME ${u.gp + 1}" else game.label.substringAfter("· ").uppercase()
                     val rival = lg.rivalry(game) != null
                     Box(Modifier.hoverClick({ vm.push(Route.TeamPage(opp.id)) }).clip(CircleShape)) {
-                        TeamBadge(opp, 36.dp)
+                        TeamBadge(opp, 34.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(tag, style = T.label.copy(fontSize = 10.5.sp), color = P.accent, maxLines = 1)
+                            Text(tag, style = T.label.copy(fontSize = 10.sp), color = P.accent, maxLines = 1)
                             Tag(where, if (game.home == u.id) P.good else P.sub)
                             if (rival) Tag("RIVALRY", P.bad)
                         }
                         Text(
                             "${if (game.home == u.id || game.neutral) "vs" else "at"} ${teamLabel(opp)} (${opp.record})",
-                            style = T.head.copy(fontSize = 15.5.sp),
+                            style = T.head.copy(fontSize = 15.sp),
                             color = P.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -219,10 +392,10 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
                     }
                 } else {
                     Column(Modifier.weight(1f)) {
-                        Text(Season.statusLine(lg).uppercase(), style = T.label.copy(fontSize = 10.5.sp), color = P.accent, maxLines = 1)
+                        Text(Season.statusLine(lg).uppercase(), style = T.label.copy(fontSize = 10.sp), color = P.accent, maxLines = 1)
                         Text(
                             if (lg.phase == Phase.REGULAR) "Off day — ready to advance" else "Your team is off today",
-                            style = T.head.copy(fontSize = 15.5.sp),
+                            style = T.head.copy(fontSize = 15.sp),
                             color = P.ink,
                             maxLines = 1,
                         )
@@ -233,9 +406,9 @@ private fun DesktopContinueBar(vm: GameViewModel, lg: League) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
                         Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
-                                .background(if (menu) P.accentSoft else P.surface2)
-                                .border(1.dp, P.line, RoundedCornerShape(10.dp))
+                            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
+                                .background(if (menu) P.accentSoft else P.surface)
+                                .border(1.dp, P.line, RoundedCornerShape(9.dp))
                                 .hoverClick({ menu = true }),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -292,9 +465,9 @@ private fun NavItem(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.padding(horizontal = 10.dp, vertical = 2.dp).fillMaxWidth().clip(RoundedCornerShape(11.dp))
+        Modifier.padding(horizontal = 10.dp, vertical = 2.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
             .background(if (selected) P.accentSoft else Color.Transparent)
-            .hoverClick(onClick).padding(start = 8.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+            .hoverClick(onClick).padding(start = 7.dp, end = 9.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -302,11 +475,11 @@ private fun NavItem(
                 .background(if (selected) P.accent else Color.Transparent),
         )
         Spacer(Modifier.width(9.dp))
-        Icon(icon, null, tint = if (selected) P.accent else color, modifier = Modifier.size(19.dp))
-        Spacer(Modifier.width(11.dp))
+        Icon(icon, null, tint = if (selected) P.accent else color, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             label,
-            style = T.bodyB.copy(fontSize = 14.sp),
+            style = T.bodyB.copy(fontSize = 13.5.sp),
             color = if (selected) P.ink else color,
             modifier = Modifier.weight(1f),
             maxLines = 1,
@@ -321,9 +494,9 @@ private fun NavItem(
 private fun KeyCap(key: String) {
     Box(
         Modifier.clip(RoundedCornerShape(5.dp))
-            .background(P.bg.copy(alpha = 0.7f))
+            .background(P.bg.copy(alpha = 0.8f))
             .border(1.dp, P.line, RoundedCornerShape(5.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 5.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(key, style = T.small.copy(fontSize = 10.sp), color = P.faint, maxLines = 1)
@@ -336,12 +509,12 @@ private fun SideHeading(text: String) =
         text.uppercase(),
         style = T.label.copy(fontSize = 10.sp, letterSpacing = 1.2.sp),
         color = P.faint,
-        modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 5.dp),
+        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 5.dp),
     )
 
-/** Summarize whether AI is ready, needs setup, or is turned off, for the sidebar quick-status card. */
+/** Summarize whether AI is ready, needs setup, or is turned off, for the header quick-status pill. */
 private fun aiStatusSummary(cfg: OllamaConfig): Triple<String, String, Int> {
-    if (!cfg.enabled) return Triple("AI Writer · Off", "Set up Gemini, Ollama & more", 0)
+    if (!cfg.enabled) return Triple("AI Off", "Set up Gemini, Ollama & more", 0)
     val p = cfg.provider.lowercase()
     val configured = when (p) {
         "google" -> cfg.isGoogleSignedIn
@@ -358,7 +531,7 @@ private fun aiStatusSummary(cfg: OllamaConfig): Triple<String, String, Int> {
     return if (configured) {
         Triple("AI · ${cfg.providerDisplayName}", cfg.activeModelName.ifBlank { "Ready" }, 2)
     } else {
-        Triple("AI · ${cfg.providerDisplayName}", "Add key or configure", 1)
+        Triple("AI · Setup", "Add key or configure", 1)
     }
 }
 
@@ -367,96 +540,43 @@ private fun Sidebar(vm: GameViewModel, lg: League) {
     val u = lg.user
     val pc = com.nh.hoopscoach.SaveTransfer.host != null
     val scroll = rememberScrollState()
-    val teamTint = P.accent
 
     Column(Modifier.width(BigScreen.SIDEBAR).fillMaxHeight().background(P.surface)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 16.dp, bottom = 12.dp)) {
-                // Brand bar
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))
-                            .background(Brush.linearGradient(listOf(P.accent, mix(P.accent, P.hero, 0.5f)))),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("H", style = T.h2.copy(fontSize = 15.sp), color = P.onAccent)
-                    }
-                    Spacer(Modifier.width(9.dp))
-                    Text("HOOPS DYNASTY", style = T.label.copy(fontSize = 11.5.sp, letterSpacing = 1.2.sp), color = P.ink, modifier = Modifier.weight(1f))
-                    Box(
-                        Modifier.clip(RoundedCornerShape(5.dp)).background(P.accentSoft).padding(horizontal = 6.dp, vertical = 2.dp),
-                    ) {
-                        Text("PRO", style = T.label.copy(fontSize = 9.5.sp, letterSpacing = 0.8.sp), color = P.accent)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-
-                // Quick Jump Search Trigger (Ctrl+K)
-                if (pc) {
-                    Row(
-                        Modifier.padding(horizontal = 12.dp).fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(P.surface2)
-                            .border(1.dp, P.line, RoundedCornerShape(10.dp))
-                            .hoverClick({ BigScreen.showCommandPalette = true })
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(SideIcons.Search, "Quick search", tint = P.faint, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Quick jump…", style = T.small.copy(fontSize = 12.5.sp), color = P.faint, modifier = Modifier.weight(1f), maxLines = 1)
-                        KeyCap("Ctrl+K")
-                    }
-                    Spacer(Modifier.height(10.dp))
-                }
-
-                // Team identity card with subtle team accent bar
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 12.dp, bottom = 12.dp)) {
+                // Season progress snapshot card
                 Column(
                     Modifier.padding(horizontal = 12.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(P.surface2)
-                        .border(1.dp, P.line, RoundedCornerShape(14.dp))
-                        .hoverClick({ vm.push(Route.TeamPage(u.id)) }),
+                        .border(1.dp, P.line, RoundedCornerShape(12.dp))
+                        .padding(11.dp),
                 ) {
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(teamTint))
-                    Column(Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TeamBadge(u, 40.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    if (lg.pro) u.name else u.school,
-                                    style = T.head.copy(fontSize = 15.5.sp),
-                                    color = P.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    Season.statusLine(lg),
-                                    style = T.small.copy(fontSize = 12.sp),
-                                    color = P.sub,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(P.surface.copy(alpha = 0.85f)).padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            MiniStat("Record", "${u.w}-${u.l}", Modifier.weight(1f))
-                            if (!lg.pro) MiniStat("Conf", u.confRecord, Modifier.weight(1f))
-                            MiniStat(
-                                if (lg.pro) "Season" else "Rank",
-                                if (lg.pro) "${lg.season}" else if (u.ap in 1..25) "#${u.ap}" else "NR",
-                                Modifier.weight(1f),
-                                color = if (!lg.pro && u.ap in 1..25) P.accent else P.ink,
-                            )
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (lg.pro) "PRO SEASON ${lg.season}" else "SEASON ${lg.season}",
+                            style = T.label.copy(fontSize = 10.sp),
+                            color = P.accent,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("${u.w}-${u.l}", style = T.bodyB.copy(fontSize = 12.5.sp), color = P.ink)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val total = if (lg.pro) 82 else Schedule.REG_DAYS
+                    val pct = (u.gp.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Bar(pct, Modifier.fillMaxWidth(), height = 5.dp)
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            if (lg.phase == Phase.REGULAR) "${u.gp}/$total GP" else lg.phase.name.replace('_', ' '),
+                            style = T.small.copy(fontSize = 11.sp),
+                            color = P.sub,
+                        )
+                        Text(
+                            if (!lg.pro && u.ap in 1..25) "AP #${u.ap}" else if (!lg.pro && u.gp > 0) "NET #${u.net}" else u.confRecord,
+                            style = T.small.copy(fontSize = 11.sp),
+                            color = if (!lg.pro && u.ap in 1..25) P.accent else P.sub,
+                        )
                     }
                 }
 
@@ -482,31 +602,6 @@ private fun Sidebar(vm: GameViewModel, lg: League) {
                     key = if (pc) "Ctrl+," else null,
                 ) { vm.push(Route.Settings) }
 
-                // Compact AI Writer status card so PC users can see & open AI settings in one click.
-                Spacer(Modifier.height(10.dp))
-                val (aiTitle, aiSub, aiState) = aiStatusSummary(lg.ollama)
-                val dotColor = when (aiState) {
-                    2 -> P.good
-                    1 -> P.warn
-                    else -> P.faint
-                }
-                Row(
-                    Modifier.padding(horizontal = 12.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(11.dp))
-                        .background(P.surface2)
-                        .border(1.dp, if (aiState == 2) P.good.copy(alpha = 0.35f) else P.line, RoundedCornerShape(11.dp))
-                        .hoverClick({ vm.push(Route.Settings) })
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(aiTitle, style = T.bodyB.copy(fontSize = 12.5.sp), color = P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(aiSub, style = T.small.copy(fontSize = 11.sp), color = P.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
                 Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
                 if (vm.stack.isNotEmpty()) {
                     NavItem(SideIcons.Back, "Back", key = if (pc) "Esc" else null, color = P.accent) { vm.back() }
@@ -514,95 +609,24 @@ private fun Sidebar(vm: GameViewModel, lg: League) {
             }
             PlatformVerticalScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 2.dp, top = 6.dp, bottom = 6.dp))
         }
-
-        // Desktop footer utility bar: Theme toggle, Quick Save, Keyboard Shortcuts.
-        if (pc) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(P.line))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val darkNow = P.dark
-                SidebarToolButton(
-                    icon = if (darkNow) SideIcons.Sun else SideIcons.Moon,
-                    label = if (darkNow) "Light" else "Dark",
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ThemePref.cycle(darkNow)
-                    vm.toast("Theme: ${ThemePref.mode.label}")
-                }
-                SidebarToolButton(
-                    icon = SideIcons.Save,
-                    label = "Save",
-                    modifier = Modifier.weight(1f),
-                ) {
-                    vm.saveSoon()
-                    vm.toast("Saved")
-                }
-                SidebarToolButton(
-                    icon = SideIcons.Keys,
-                    label = "Keys",
-                    modifier = Modifier.weight(1f),
-                ) {
-                    BigScreen.showShortcuts = true
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SidebarToolButton(
-    icon: ImageVector,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier.clip(RoundedCornerShape(8.dp))
-            .background(P.surface2)
-            .border(1.dp, P.line, RoundedCornerShape(8.dp))
-            .hoverClick(onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, label, tint = P.sub, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, style = T.small.copy(fontSize = 11.5.sp), color = P.sub, maxLines = 1)
-    }
-}
-
-@Composable
-private fun MiniStat(label: String, value: String, modifier: Modifier = Modifier, color: Color = P.ink) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = T.numSm.copy(fontSize = 17.sp), color = color, maxLines = 1)
-        Text(label.uppercase(), style = T.label.copy(fontSize = 9.sp), color = P.faint, maxLines = 1)
     }
 }
 
 /**
- * The Live League Desk on the right side of the PC window: today's headlines, the rankings, and
- * the user's conference standings, framed in its own clean surface with a native scrollbar.
+ * The collapsible Live League Desk on the right side of the PC window: today's headlines,
+ * the rankings, and the user's conference standings, framed in its own clean surface.
  */
 @Composable
 private fun LeaguePanel(vm: GameViewModel, lg: League) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     Column(Modifier.width(BigScreen.PANEL).fillMaxHeight().background(P.surface)) {
-        // Desk header
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("LEAGUE DESK", style = T.label.copy(fontSize = 11.sp, letterSpacing = 1.2.sp), color = P.sub, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(6.dp)).background(P.surface2).border(1.dp, P.line, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Text("Season ${lg.season}", style = T.small.copy(fontSize = 11.sp), color = P.sub)
-            }
+            Text("LEAGUE DESK", style = T.label.copy(fontSize = 10.5.sp, letterSpacing = 1.2.sp), color = P.sub, modifier = Modifier.weight(1f))
+            Text("${lg.teams.size} teams", style = T.small.copy(fontSize = 11.sp), color = P.faint)
         }
         Segmented(listOf("News", if (lg.pro) "Best" else "Top 25", "Standings"), tab, { tab = it })
         Spacer(Modifier.height(6.dp))
@@ -688,10 +712,10 @@ private fun CommandPaletteDialog(vm: GameViewModel, lg: League, onDismiss: () ->
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 540.dp).fillMaxWidth().heightIn(max = 560.dp)
-                .clip(RoundedCornerShape(20.dp))
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = 560.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(P.surface)
-                .border(1.dp, P.line, RoundedCornerShape(20.dp))
+                .border(1.dp, P.line, RoundedCornerShape(16.dp))
                 .padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -805,7 +829,7 @@ private fun PaletteRow(title: String, sub: String, onClick: () -> Unit) {
     }
 }
 
-/** Clean modal listing all PC keyboard shortcuts (opened by F1 or the sidebar Keys button). */
+/** Clean modal listing all PC keyboard shortcuts (opened by F1 or the header Keys button). */
 @Composable
 private fun ShortcutsDialog(onDismiss: () -> Unit) {
     val shortcuts = listOf(
@@ -824,9 +848,9 @@ private fun ShortcutsDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier.widthIn(max = 460.dp).fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(P.surface)
-                .border(1.dp, P.line, RoundedCornerShape(20.dp))
+                .border(1.dp, P.line, RoundedCornerShape(16.dp))
                 .padding(20.dp),
         ) {
             Text("PC KEYBOARD SHORTCUTS", style = T.label, color = P.accent)

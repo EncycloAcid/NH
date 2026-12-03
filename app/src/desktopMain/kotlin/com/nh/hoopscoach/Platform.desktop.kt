@@ -336,3 +336,28 @@ actual fun PlatformLazyVerticalScrollbar(
         ),
     )
 }
+
+actual fun tryStartLocalOllama(): Boolean {
+    val os = System.getProperty("os.name").orEmpty().lowercase()
+    val candidates = mutableListOf<List<String>>()
+    if ("win" in os) {
+        val localAppData = System.getenv("LOCALAPPDATA")
+        if (!localAppData.isNullOrBlank()) {
+            val appExe = File(localAppData, "Programs\\Ollama\\ollama app.exe")
+            if (appExe.isFile) candidates += listOf(appExe.absolutePath)
+            val cliExe = File(localAppData, "Programs\\Ollama\\ollama.exe")
+            if (cliExe.isFile) candidates += listOf(cliExe.absolutePath, "serve")
+        }
+        candidates += listOf("ollama", "serve")
+    } else {
+        candidates += listOf("ollama", "serve")
+    }
+    for (cmd in candidates) {
+        val started = runCatching {
+            ProcessBuilder(cmd).redirectErrorStream(true).start()
+            true
+        }.getOrDefault(false)
+        if (started) return true
+    }
+    return false
+}

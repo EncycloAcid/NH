@@ -56,24 +56,42 @@ fun LeagueScreen(vm: GameViewModel, lg: League) {
     val scope = rememberCoroutineScope()
     // The projection is a few milliseconds of work, so it is only redone when the calendar moves.
     val board = if (vm.leagueTab == TAB_BUBBLE || vm.leagueTab == TAB_BUBBLE + 1) remember(lg, lg.day, lg.phase) { Bracketology.board(lg) } else null
-    LazyColumn(Modifier.fillMaxWidth(), state = listState) {
-        item {
-            ScreenHeader("${lg.teams.size} teams · ${lg.confs.size} conferences", "League", Season.statusLine(lg)) {
-                SmallButton("Rivalries") { vm.push(Route.Rivalries) }
-                Spacer(Modifier.width(6.dp))
-                SmallButton("Explore", primary = true) { vm.push(Route.Explore) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val desktopWide = com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp
+        LazyColumn(Modifier.fillMaxWidth(), state = listState) {
+            item {
+                ScreenHeader("${lg.teams.size} teams · ${lg.confs.size} conferences", "League", Season.statusLine(lg)) {
+                    SmallButton("Rivalries") { vm.push(Route.Rivalries) }
+                    Spacer(Modifier.width(6.dp))
+                    SmallButton("Explore", primary = true) { vm.push(Route.Explore) }
+                }
+                Segmented(LEAGUE_TABS, vm.leagueTab, { vm.leagueTab = it }, scroll = true)
             }
-            Segmented(LEAGUE_TABS, vm.leagueTab, { vm.leagueTab = it }, scroll = true)
+            when (vm.leagueTab) {
+                0 -> {
+                    if (desktopWide) item { DesktopPollsSplit(vm, lg) }
+                    else polls(vm, lg)
+                }
+                1 -> {
+                    if (desktopWide) item {
+                        Spacer(Modifier.height(10.dp))
+                        Chips(lg.confs.map { it.abbr }, vm.leagueConf, { vm.leagueConf = it })
+                        val c = lg.conf(vm.leagueConf)
+                        Section(c.name, action = if (lg.confBrackets.any { it.confId == c.id }) "Tournament" else null, onAction = { vm.push(Route.BracketView(c.id)) })
+                        DesktopStandingsTable(vm, lg, vm.leagueConf)
+                    } else standings(vm, lg)
+                }
+                2 -> leaders(vm, lg)
+                TAB_BUBBLE -> bubbleWatch(vm, lg, board) { scope.launch { listState.animateScrollToItem(1) } }
+                TAB_BUBBLE + 1 -> postseason(vm, lg, board)
+                else -> history(vm, lg)
+            }
+            item { Spacer(Modifier.height(24.dp)) }
         }
-        when (vm.leagueTab) {
-            0 -> polls(vm, lg)
-            1 -> standings(vm, lg)
-            2 -> leaders(vm, lg)
-            TAB_BUBBLE -> bubbleWatch(vm, lg, board) { scope.launch { listState.animateScrollToItem(1) } }
-            TAB_BUBBLE + 1 -> postseason(vm, lg, board)
-            else -> history(vm, lg)
-        }
-        item { Spacer(Modifier.height(24.dp)) }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
     }
 }
 

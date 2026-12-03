@@ -61,28 +61,41 @@ import com.nh.hoopscoach.game.Trait
 @Composable
 fun TeamScreen(vm: GameViewModel, lg: League) {
     val t = lg.user
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            ScreenHeader("${lg.conf(t.confId).name} · Coach ${lg.coachOf(t).last}", t.school, "${t.mascot}  ·  ${recordLine(lg, t)}") {
-                GuideButton { vm.openGuide(Guide.PROGRAM, if (lg.playerMode) (if (vm.teamTab == 0) 0 else 4) else when (vm.teamTab) { 0 -> 0; 1 -> 2; 2 -> 3; else -> 4 }) }
-                TeamBadge(t, 46.dp)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val desktopWide = com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+            item {
+                ScreenHeader("${lg.conf(t.confId).name} · Coach ${lg.coachOf(t).last}", t.school, "${t.mascot}  ·  ${recordLine(lg, t)}") {
+                    GuideButton { vm.openGuide(Guide.PROGRAM, if (lg.playerMode) (if (vm.teamTab == 0) 0 else 4) else when (vm.teamTab) { 0 -> 0; 1 -> 2; 2 -> 3; else -> 4 }) }
+                    TeamBadge(t, 46.dp)
+                }
+                TeamRings(lg, t)
+                Spacer(Modifier.height(14.dp))
+                // In player mode the coach runs the team: you see the roster and the program, not the controls.
+                if (lg.playerMode) Segmented(listOf("Roster", "Program"), vm.teamTab.coerceIn(0, 1), { vm.teamTab = it })
+                else Segmented(listOf("Roster", "Lineup", "Develop", "Program"), vm.teamTab, { vm.teamTab = it })
             }
-            TeamRings(lg, t)
-            Spacer(Modifier.height(14.dp))
-            // In player mode the coach runs the team: you see the roster and the program, not the controls.
-            if (lg.playerMode) Segmented(listOf("Roster", "Program"), vm.teamTab.coerceIn(0, 1), { vm.teamTab = it })
-            else Segmented(listOf("Roster", "Lineup", "Develop", "Program"), vm.teamTab, { vm.teamTab = it })
+            if (lg.playerMode) {
+                if (vm.teamTab == 0) {
+                    if (desktopWide) item { DesktopRosterTable(vm, lg, t, mine = false) }
+                    else rosterList(vm, lg, t, mine = false)
+                } else item { ProgramNumbers(vm, lg, t); FanPanel(t); RivalsList(vm, lg, t); ProgramLegends(t) { vm.openPlayer(it) } }
+            } else when (vm.teamTab) {
+                0 -> {
+                    if (desktopWide) item { DesktopRosterTable(vm, lg, t, mine = true); RosterBalance(vm, lg, t) }
+                    else rosterList(vm, lg, t, mine = true)
+                }
+                1 -> lineup(vm, lg, t)
+                2 -> develop(vm, lg, t)
+                else -> program(vm, lg, t)
+            }
+            item { Spacer(Modifier.height(24.dp)) }
         }
-        if (lg.playerMode) {
-            if (vm.teamTab == 0) rosterList(vm, lg, t, mine = false)
-            else item { ProgramNumbers(vm, lg, t); FanPanel(t); RivalsList(vm, lg, t); ProgramLegends(t) { vm.openPlayer(it) } }
-        } else when (vm.teamTab) {
-            0 -> rosterList(vm, lg, t, mine = true)
-            1 -> lineup(vm, lg, t)
-            2 -> develop(vm, lg, t)
-            else -> program(vm, lg, t)
-        }
-        item { Spacer(Modifier.height(24.dp)) }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
     }
 }
 

@@ -921,6 +921,14 @@ object Ollama {
                     lastErr = e
                 }
             }
+            if (lastErr is java.net.ConnectException) {
+                val msg = if (com.nh.hoopscoach.isDesktop) {
+                    "Ollama isn't running on this PC (port 11434). Click 'Start Ollama' or open Ollama from the Start Menu — or switch AI provider to Gemini / Groq."
+                } else {
+                    "Ollama isn't running at ${cleanHost(host)}. Start Ollama in Termux or switch to a cloud AI provider."
+                }
+                throw Exception(msg)
+            }
             throw (lastErr ?: Exception("Could not reach Ollama at ${cleanHost(host)}"))
         }
     }

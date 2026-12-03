@@ -290,3 +290,5 @@ actual fun PlatformLazyVerticalScrollbar(
     listState: androidx.compose.foundation.lazy.LazyListState,
     modifier: androidx.compose.ui.Modifier,
 ) {}
+
+actual fun tryStartLocalOllama(): Boolean = false
