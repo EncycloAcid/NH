@@ -8,7 +8,7 @@ import java.io.File
 /** Paths and version strings that differ per platform. */
 object PlatformContext {
     lateinit var filesDir: File
-    var versionName: String = "3.9-pro.286"
+    var versionName: String = "3.9-pro.290"
 
     val saveFile: File get() = File(filesDir, "dynasty.sav")
 }
@@ -83,3 +83,20 @@ expect object GameSounds {
 
 /** The Android home-screen widget's lines (a no-op on PC). */
 expect fun updateHomeWidget(title: String, line1: String, line2: String)
+
+/** True on PC (Windows / macOS / Linux); false on Android. */
+expect val isDesktop: Boolean
+
+/** A subtle vertical scrollbar on PC; no-op on Android where touch scrolling hides scrollbars. */
+@Composable
+expect fun PlatformVerticalScrollbar(
+    scrollState: androidx.compose.foundation.ScrollState,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+)
+
+/** A subtle vertical scrollbar for LazyColumns on PC; no-op on Android. */
+@Composable
+expect fun PlatformLazyVerticalScrollbar(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+)

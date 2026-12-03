@@ -106,8 +106,31 @@ fun App(vm: GameViewModel) {
                 when (m) {
                     0 -> BusyScreen("Loading")
                     1 -> BusyScreen(vm.busy ?: "Working", vm.progress, vm.progressNote)
-                    2 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.widthIn(max = BigScreen.FORM).fillMaxHeight()) { NewGameScreen(vm) }
+                    2 -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                        if (maxWidth >= BigScreen.WIDE) {
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(mix(P.bg, P.accent, if (P.dark) 0.14f else 0.08f), P.bg),
+                                    ),
+                                ).padding(vertical = 28.dp, horizontal = 24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier.widthIn(max = BigScreen.FORM).fillMaxHeight()
+                                        .shadow(18.dp, RoundedCornerShape(24.dp), clip = false)
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(P.surface)
+                                        .border(1.dp, P.line, RoundedCornerShape(24.dp)),
+                                ) {
+                                    NewGameScreen(vm)
+                                }
+                            }
+                        } else {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                Box(Modifier.widthIn(max = BigScreen.FORM).fillMaxHeight()) { NewGameScreen(vm) }
+                            }
+                        }
                     }
                     // A pro league shows ratings on a 2K-style scale.
                     else -> vm.league?.let { l -> androidx.compose.runtime.CompositionLocalProvider(LocalRatingScale provides (if (l.pro) com.nh.hoopscoach.game.Ratings::shownPro else { v: Int -> v }), LocalRetroAll provides l.retroAll, LocalPfpSeed provides pfpSeedOf(l)) { Shell(vm, l) } }

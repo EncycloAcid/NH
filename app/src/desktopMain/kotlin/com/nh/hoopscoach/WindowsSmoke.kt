@@ -42,6 +42,15 @@ private fun run() {
     // Classes whose names differ only by case once collided on Windows; make sure both load.
     Class.forName("com.nh.hoopscoach.game.GamePlan")
     Class.forName("com.nh.hoopscoach.game.Tactics")
+    // Cloud AI providers require Elliptic Curve TLS (jdk.crypto.ec); verify the bundled JRE has it.
+    val ec = java.security.KeyPairGenerator.getInstance("EC")
+    ec.initialize(256)
+    check(ec.generateKeyPair().public != null) { "EC keypair generation failed" }
+    val ssl = javax.net.ssl.SSLContext.getDefault()
+    check(ssl.supportedSSLParameters.cipherSuites.any { it.contains("ECDHE") || it.contains("TLS_AES") }) {
+        "Bundled JRE is missing modern TLS/EC cipher suites (jdk.crypto.ec)"
+    }
+    println("TLS/EC crypto ready (${ssl.protocol})")
 
     var ms = System.currentTimeMillis()
     val draft = LeagueGen.newLeague(2026)

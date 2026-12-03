@@ -83,8 +83,8 @@ android {
         applicationId = "com.nh.hoopscoach.pro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 310
-        versionName = "3.9-pro.289"
+        versionCode = 311
+        versionName = "3.9-pro.290"
     }
 
     // Release signing comes from keystore.properties (kept out of git) or from
@@ -156,11 +156,27 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
             packageName = "HoopsDynasty"
-            // jpackage requires a numeric dotted version; UI still shows 3.9-pro.286 via PlatformContext.
-            packageVersion = "3.9.286"
+            // jpackage requires a numeric dotted version; UI still shows 3.9-pro.290 via PlatformContext.
+            packageVersion = "3.9.290"
             description = "College basketball coaching dynasty (Pro)"
             vendor = "DeadBunny Studios"
             copyright = "© 2026 DeadBunny Studios"
+            // Bundle TLS/EC crypto and standard networking/prefs modules so cloud AI providers
+            // (Gemini, OpenAI, Anthropic, Groq, OpenRouter, etc.) can complete HTTPS handshakes
+            // inside the packaged Windows/macOS/Linux runtime.
+            modules(
+                "java.instrument",
+                "java.logging",
+                "java.management",
+                "java.naming",
+                "java.prefs",
+                "java.xml",
+                "jdk.crypto.ec",
+                "jdk.crypto.cryptoki",
+            )
+            if (org.gradle.internal.os.OperatingSystem.current().isWindows) {
+                modules("jdk.crypto.mscapi")
+            }
             linux {
                 packageName = "hoops-dynasty"
                 iconFile.set(project.file("icons/hoops.png"))

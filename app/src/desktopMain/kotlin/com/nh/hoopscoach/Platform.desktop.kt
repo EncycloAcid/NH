@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -194,10 +195,32 @@ actual fun rememberSaveImporter(
 actual fun rememberProfilePhotoPicker(
     onResult: (bytes: ByteArray?) -> Unit,
 ): () -> Unit {
-    // Profile photo picking is Android-only on this release.
+    val scope = rememberCoroutineScope()
     return remember {
-        { onResult(null) }
+        {
+            scope.launch {
+                val bytes = runCatching {
+                    val file = withContext(Dispatchers.IO) { pickImageFile() } ?: return@runCatching null
+                    withContext(Dispatchers.IO) { file.readBytes() }
+                }.getOrNull()
+                onResult(bytes)
+            }
+            Unit
+        }
     }
+}
+
+private fun pickImageFile(): File? {
+    val dialog = FileDialog(null as Frame?, "Choose profile photo", FileDialog.LOAD)
+    dialog.setFilenameFilter { _, name ->
+        val low = name.lowercase()
+        low.endsWith(".png") || low.endsWith(".jpg") || low.endsWith(".jpeg") || low.endsWith(".webp")
+    }
+    dialog.file = "*.png;*.jpg;*.jpeg;*.webp"
+    dialog.isVisible = true
+    val dir = dialog.directory ?: return null
+    val name = dialog.file ?: return null
+    return File(dir, name)
 }
 
 private fun pickSaveFile(suggestedName: String): File? {
@@ -273,3 +296,43 @@ actual object GameSounds {
 }
 
 actual fun updateHomeWidget(title: String, line1: String, line2: String) {}
+
+actual val isDesktop: Boolean = true
+
+@Composable
+actual fun PlatformVerticalScrollbar(
+    scrollState: androidx.compose.foundation.ScrollState,
+    modifier: androidx.compose.ui.Modifier,
+) {
+    val p = com.nh.hoopscoach.ui.P
+    androidx.compose.foundation.VerticalScrollbar(
+        adapter = androidx.compose.foundation.rememberScrollbarAdapter(scrollState),
+        modifier = modifier,
+        style = androidx.compose.foundation.defaultScrollbarStyle().copy(
+            minimalHeight = 28.dp,
+            thickness = 6.dp,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+            unhoverColor = p.faint.copy(alpha = 0.28f),
+            hoverColor = p.sub.copy(alpha = 0.55f),
+        ),
+    )
+}
+
+@Composable
+actual fun PlatformLazyVerticalScrollbar(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    modifier: androidx.compose.ui.Modifier,
+) {
+    val p = com.nh.hoopscoach.ui.P
+    androidx.compose.foundation.VerticalScrollbar(
+        adapter = androidx.compose.foundation.rememberScrollbarAdapter(listState),
+        modifier = modifier,
+        style = androidx.compose.foundation.defaultScrollbarStyle().copy(
+            minimalHeight = 28.dp,
+            thickness = 6.dp,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+            unhoverColor = p.faint.copy(alpha = 0.28f),
+            hoverColor = p.sub.copy(alpha = 0.55f),
+        ),
+    )
+}

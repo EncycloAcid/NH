@@ -8,7 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -184,9 +186,48 @@ object T {
 /** Forces light or dark regardless of the system (null follows the system). Used by the screen renders. */
 @Volatile var forceDarkTheme: Boolean? = null
 
+/** User-chosen appearance override (System / Dark / Light), persisted beside the saves. */
+object ThemePref {
+    enum class Mode(val label: String) { SYSTEM("System"), DARK("Dark"), LIGHT("Light") }
+
+    private var loaded = false
+    var mode by androidx.compose.runtime.mutableStateOf(Mode.SYSTEM)
+        private set
+
+    fun load() {
+        if (loaded) return
+        loaded = true
+        runCatching {
+            val f = java.io.File(com.nh.hoopscoach.PlatformContext.filesDir, "ui-prefs.txt")
+            if (f.isFile) {
+                val v = f.readText().trim()
+                Mode.entries.firstOrNull { it.name.equals(v, true) }?.let { mode = it }
+            }
+        }
+    }
+
+    fun set(next: Mode) {
+        mode = next
+        loaded = true
+        runCatching {
+            val f = java.io.File(com.nh.hoopscoach.PlatformContext.filesDir, "ui-prefs.txt")
+            f.writeText(next.name)
+        }
+    }
+
+    fun cycle(currentlyDark: Boolean) {
+        set(if (currentlyDark) Mode.LIGHT else Mode.DARK)
+    }
+}
+
 @Composable
 fun HoopsTheme(primary: Color? = null, secondary: Color? = null, content: @Composable () -> Unit) {
-    val dark = forceDarkTheme ?: isSystemInDarkTheme()
+    ThemePref.load()
+    val dark = forceDarkTheme ?: when (ThemePref.mode) {
+        ThemePref.Mode.DARK -> true
+        ThemePref.Mode.LIGHT -> false
+        ThemePref.Mode.SYSTEM -> isSystemInDarkTheme()
+    }
     val p = remember(dark, primary, secondary) { palette(dark, primary, secondary) }
     val scheme = if (dark) darkColorScheme(
         primary = p.accent, onPrimary = p.onAccent, background = p.bg, surface = p.surface, onSurface = p.ink,
