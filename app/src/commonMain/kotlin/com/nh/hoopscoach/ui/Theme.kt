@@ -66,6 +66,16 @@ private val DarkBase = Palette(
     hero = Color(0xFF1D3E8F), onHero = Color.White,
 )
 
+/** Sleek neutral obsidian & warm-orange desktop palette for the PC dashboard UI. */
+private val DesktopDarkBase = Palette(
+    dark = true,
+    bg = Color(0xFF141517), surface = Color(0xFF1C1E22), surface2 = Color(0xFF24272D),
+    ink = Color(0xFFF2F3F5), sub = Color(0xFF969CA6), faint = Color(0xFF666C76), line = Color(0xFF2A2D34),
+    accent = Color(0xFFE87E35), onAccent = Color(0xFF141517), accentSoft = Color(0xFF2E2017),
+    good = Color(0xFF34D399), bad = Color(0xFFE55555), warn = Color(0xFFF59E0B), gold = Color(0xFFEAB308),
+    hero = Color(0xFF262930), onHero = Color(0xFFF2F3F5),
+)
+
 val LocalPalette = staticCompositionLocalOf { LightBase }
 
 /** Shorthand used across screens: `P.ink`, `P.accent`… */
@@ -124,6 +134,10 @@ fun heroFrom(primary: Color, secondary: Color): Color {
 }
 
 fun palette(dark: Boolean, primary: Color?, secondary: Color?): Palette {
+    if (dark && com.nh.hoopscoach.isDesktop) {
+        val hero = if (primary != null) mix(DesktopDarkBase.surface, heroFrom(primary, secondary ?: primary), 0.52f) else DesktopDarkBase.hero
+        return DesktopDarkBase.copy(hero = hero, onHero = Color.White)
+    }
     val base = if (dark) DarkBase else LightBase
     if (primary == null) return base
     val accent = accentFrom(primary, secondary ?: primary, dark)

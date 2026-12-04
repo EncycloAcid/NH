@@ -81,29 +81,12 @@ private fun SeasonToday(vm: GameViewModel, lg: League) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val desktopWide = com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp
+        if (desktopWide) {
+            DesktopDashboardScreen(vm, lg)
+            return@BoxWithConstraints
+        }
         LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
-            if (desktopWide) {
-                item { DesktopTodayHeroBanner(vm, lg) }
-                item {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        // Primary left column: Matchup & recent form
-                        Column(Modifier.weight(1.22f)) {
-                            Rivalries.latestUserRivalry(lg)?.let { g -> Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) }
-                            if (today != null) NextUp(vm, lg, today)
-                            Form(vm, lg, u)
-                            if (u.gp >= 8) Outlook(vm, lg)
-                        }
-                        // Secondary right column: Team leaders, active injuries, and quick links to sidebar hubs
-                        Column(Modifier.weight(1f)) {
-                            if (lg.playerMode) HeroTodayCard(vm, lg)
-                            TopPlayers(vm, lg, u)
-                            InjuryReport(vm, lg, u)
-                            DesktopTodayHubLinks(vm, lg)
-                        }
-                    }
-                }
-                item { Spacer(Modifier.height(24.dp)) }
-            } else {
+            run {
                 item {
                     ScreenHeader("${lg.season} · Game ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} of ${Schedule.REG_DAYS}", u.school, recordLine(lg, u)) {
                         HeaderIcon(MenuIcons.Calendar, "Calendar") { vm.push(Route.Calendar) }
