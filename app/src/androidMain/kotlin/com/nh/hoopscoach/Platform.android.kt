@@ -276,3 +276,19 @@ actual fun updateHomeWidget(title: String, line1: String, line2: String) {
         HoopsWidget.refresh(ctx)
     }
 }
+
+actual val isDesktop: Boolean = false
+
+@Composable
+actual fun PlatformVerticalScrollbar(
+    scrollState: androidx.compose.foundation.ScrollState,
+    modifier: androidx.compose.ui.Modifier,
+) {}
+
+@Composable
+actual fun PlatformLazyVerticalScrollbar(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    modifier: androidx.compose.ui.Modifier,
+) {}
+
+actual fun tryStartLocalOllama(): Boolean = false

@@ -126,7 +126,9 @@ jobs:
           ./gradlew :app:createDistributable --no-daemon
           APP=app/build/compose/binaries/main/app/HoopsDynasty
           ls "$APP" "$APP/app" | head -40
-          java --limit-modules java.base,java.datatransfer,java.xml,java.prefs,java.desktop,java.logging,jdk.crypto.ec \
+          MODS=$(sed -n 's/^MODULES="\([^"]*\)"/\1/p' "$APP/runtime/release" | tr ' ' ',')
+          echo "Packaged runtime modules: $MODS"
+          java --limit-modules "$MODS" \
             -Xmx2g -cp "$APP/app/*" com.nh.hoopscoach.WindowsSmokeKt
 
       - name: Windows test - open the game window

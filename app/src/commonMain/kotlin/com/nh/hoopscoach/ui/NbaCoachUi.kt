@@ -158,7 +158,12 @@ fun NbaCoachToday(vm: GameViewModel, lg: League) {
     val u = lg.user
     val ps = lg.proState ?: return
     val c = lg.userCoach
-    LazyColumn(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp) {
+            DesktopDashboardScreen(vm, lg)
+            return@BoxWithConstraints
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
         item { ScreenHeader("${lg.season} · ${proPhase(lg)}", u.name, "Coach ${c.name} · ${teamLine(lg, u)}") { HelpButton(vm); TeamBadge(u, 50.dp) } }
         // Two tabs, so the page isn't one long scroll: your team's day first, then the rest of the league.
         item { TodayTabs(vm) }
@@ -247,6 +252,7 @@ fun NbaCoachToday(vm: GameViewModel, lg: League) {
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
+        }
     }
 }
 
@@ -265,7 +271,7 @@ fun NbaCoachTeam(vm: GameViewModel, lg: League) {
             Spacer(Modifier.height(6.dp))
         }
         when (vm.teamTab.coerceIn(0, 4)) {
-            0 -> rosterList(vm, lg, u, mine = true)
+            0 -> if (com.nh.hoopscoach.isDesktop) item { DesktopRosterTable(vm, lg, u, mine = true) } else rosterList(vm, lg, u, mine = true)
             1 -> lineup(vm, lg, u)
             2 -> item { PayrollPanel(vm, lg, u) }
             3 -> item { BusinessPanel(vm, lg, u) }

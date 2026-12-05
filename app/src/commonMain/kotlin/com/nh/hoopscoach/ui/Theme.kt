@@ -8,7 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -48,20 +50,30 @@ data class Palette(
 
 private val LightBase = Palette(
     dark = false,
-    bg = Color(0xFFF1F2F5), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF5F6F8),
-    ink = Color(0xFF11141B), sub = Color(0xFF5E6573), faint = Color(0xFF9BA1AD), line = Color(0xFFE4E7EC),
-    accent = Color(0xFF2456E5), onAccent = Color.White, accentSoft = Color(0xFFE6ECFC),
-    good = Color(0xFF15803D), bad = Color(0xFFD12C2C), warn = Color(0xFFB45309), gold = Color(0xFFB7791F),
-    hero = Color(0xFF2456E5), onHero = Color.White,
+    bg = Color(0xFFEEF2F7), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFF4F7FB),
+    ink = Color(0xFF0E1525), sub = Color(0xFF526078), faint = Color(0xFF8C9AB0), line = Color(0xFFD8E0EC),
+    accent = Color(0xFF1D4ED8), onAccent = Color.White, accentSoft = Color(0xFFE3ECFD),
+    good = Color(0xFF15803D), bad = Color(0xFFDC2626), warn = Color(0xFFB45309), gold = Color(0xFFB7791F),
+    hero = Color(0xFF1D4ED8), onHero = Color.White,
 )
 
 private val DarkBase = Palette(
     dark = true,
-    bg = Color(0xFF0C0E12), surface = Color(0xFF161920), surface2 = Color(0xFF1E222B),
-    ink = Color(0xFFEEF0F4), sub = Color(0xFF9CA3B0), faint = Color(0xFF5F6674), line = Color(0xFF272C36),
-    accent = Color(0xFF6E95FF), onAccent = Color(0xFF0C0E12), accentSoft = Color(0xFF1C2540),
-    good = Color(0xFF4ADE80), bad = Color(0xFFF87171), warn = Color(0xFFFBBF24), gold = Color(0xFFFACC15),
-    hero = Color(0xFF2A4BB8), onHero = Color.White,
+    bg = Color(0xFF070B14), surface = Color(0xFF0F1624), surface2 = Color(0xFF172136),
+    ink = Color(0xFFF3F6FC), sub = Color(0xFF94A3B8), faint = Color(0xFF60708A), line = Color(0xFF23304A),
+    accent = Color(0xFF4F8BFF), onAccent = Color(0xFF070B14), accentSoft = Color(0xFF162544),
+    good = Color(0xFF34D399), bad = Color(0xFFF87171), warn = Color(0xFFFBBF24), gold = Color(0xFFFACC15),
+    hero = Color(0xFF1D3E8F), onHero = Color.White,
+)
+
+/** Sleek neutral obsidian & warm-orange desktop palette for the PC dashboard UI. */
+private val DesktopDarkBase = Palette(
+    dark = true,
+    bg = Color(0xFF141517), surface = Color(0xFF1C1E22), surface2 = Color(0xFF24272D),
+    ink = Color(0xFFF2F3F5), sub = Color(0xFF969CA6), faint = Color(0xFF666C76), line = Color(0xFF2A2D34),
+    accent = Color(0xFFE87E35), onAccent = Color(0xFF141517), accentSoft = Color(0xFF2E2017),
+    good = Color(0xFF34D399), bad = Color(0xFFE55555), warn = Color(0xFFF59E0B), gold = Color(0xFFEAB308),
+    hero = Color(0xFF262930), onHero = Color(0xFFF2F3F5),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightBase }
@@ -122,6 +134,10 @@ fun heroFrom(primary: Color, secondary: Color): Color {
 }
 
 fun palette(dark: Boolean, primary: Color?, secondary: Color?): Palette {
+    if (dark && com.nh.hoopscoach.isDesktop) {
+        val hero = if (primary != null) mix(DesktopDarkBase.surface, heroFrom(primary, secondary ?: primary), 0.52f) else DesktopDarkBase.hero
+        return DesktopDarkBase.copy(hero = hero, onHero = Color.White)
+    }
     val base = if (dark) DarkBase else LightBase
     if (primary == null) return base
     val accent = accentFrom(primary, secondary ?: primary, dark)
@@ -184,9 +200,50 @@ object T {
 /** Forces light or dark regardless of the system (null follows the system). Used by the screen renders. */
 @Volatile var forceDarkTheme: Boolean? = null
 
+/** User-chosen appearance override (System / Dark / Light), persisted beside the saves. */
+object ThemePref {
+    enum class Mode(val label: String) { SYSTEM("System"), DARK("Dark"), LIGHT("Light") }
+
+    private var loaded = false
+    var mode by androidx.compose.runtime.mutableStateOf(Mode.SYSTEM)
+        private set
+
+    fun load() {
+        if (loaded) return
+        loaded = true
+        runCatching {
+            val f = java.io.File(com.nh.hoopscoach.PlatformContext.filesDir, "ui-prefs.txt")
+            if (f.isFile) {
+                val v = f.readText().trim()
+                Mode.entries.firstOrNull { it.name.equals(v, true) }?.let { mode = it }
+            } else if (com.nh.hoopscoach.isDesktop) {
+                mode = Mode.DARK
+            }
+        }
+    }
+
+    fun set(next: Mode) {
+        mode = next
+        loaded = true
+        runCatching {
+            val f = java.io.File(com.nh.hoopscoach.PlatformContext.filesDir, "ui-prefs.txt")
+            f.writeText(next.name)
+        }
+    }
+
+    fun cycle(currentlyDark: Boolean) {
+        set(if (currentlyDark) Mode.LIGHT else Mode.DARK)
+    }
+}
+
 @Composable
 fun HoopsTheme(primary: Color? = null, secondary: Color? = null, content: @Composable () -> Unit) {
-    val dark = forceDarkTheme ?: isSystemInDarkTheme()
+    ThemePref.load()
+    val dark = forceDarkTheme ?: when (ThemePref.mode) {
+        ThemePref.Mode.DARK -> true
+        ThemePref.Mode.LIGHT -> false
+        ThemePref.Mode.SYSTEM -> isSystemInDarkTheme()
+    }
     val p = remember(dark, primary, secondary) { palette(dark, primary, secondary) }
     val scheme = if (dark) darkColorScheme(
         primary = p.accent, onPrimary = p.onAccent, background = p.bg, surface = p.surface, onSurface = p.ink,

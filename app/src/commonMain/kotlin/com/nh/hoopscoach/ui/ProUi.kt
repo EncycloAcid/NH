@@ -144,7 +144,12 @@ fun ProTodayScreen(vm: GameViewModel, lg: League) {
     if (lg.phase == Phase.OFFSEASON) { ProOffseasonFlow(vm, lg); return }
     val u = lg.user
     val ps = lg.proState
-    LazyColumn(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp) {
+            DesktopDashboardScreen(vm, lg)
+            return@BoxWithConstraints
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
         item {
             ScreenHeader("${lg.season} · ${proPhase(lg)}", u.name, teamLine(lg, u)) { HelpButton(vm); TeamBadge(u, 50.dp) }
         }
@@ -312,6 +317,7 @@ fun ProTodayScreen(vm: GameViewModel, lg: League) {
             }
         }
         item { Spacer(Modifier.height(16.dp)) }
+        }
     }
 }
 
@@ -450,23 +456,27 @@ fun ProTeamScreen(vm: GameViewModel, lg: League) {
             Spacer(Modifier.height(8.dp))
         }
         if (vm.teamTab != 1) {
-            val plan = u.plan.slots
-            val starters = plan.map { it.starter }.toSet()
-            val roster = lg.rosterOf(u).sortedWith(compareByDescending<Player> { it.id in starters }.thenByDescending { com.nh.hoopscoach.game.Tactics.plannedMinutes(u, it.id) }.thenByDescending { it.ovr })
-            item {
-                Section("Roster · ${roster.size} players")
-                GroupList(roster, inset = 66.dp) { p ->
-                    val me = p.id == lg.heroId
-                    ListRow(onClick = { vm.openPlayer(p.id) }, modifier = if (me) Modifier.background(P.accentSoft) else Modifier) {
-                        PlayerJersey(p, u, 40.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(if (me) "${p.name} (you)" else p.name, style = T.bodyB, color = if (me) P.accent else P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val mins = planMin(lg, u, p.id)
-                            Text("${p.posLabel} · age ${p.age} · ${if (p.id in starters) "Starter" else if (mins > 0) "$mins min" else "Bench"}" +
-                                if (p.stats.gp > 0) " · ${f1(p.stats.ppg)} ppg" else "", style = T.small, color = P.sub, maxLines = 1)
+            if (com.nh.hoopscoach.isDesktop) {
+                item { DesktopRosterTable(vm, lg, u, mine = false) }
+            } else {
+                val plan = u.plan.slots
+                val starters = plan.map { it.starter }.toSet()
+                val roster = lg.rosterOf(u).sortedWith(compareByDescending<Player> { it.id in starters }.thenByDescending { com.nh.hoopscoach.game.Tactics.plannedMinutes(u, it.id) }.thenByDescending { it.ovr })
+                item {
+                    Section("Roster · ${roster.size} players")
+                    GroupList(roster, inset = 66.dp) { p ->
+                        val me = p.id == lg.heroId
+                        ListRow(onClick = { vm.openPlayer(p.id) }, modifier = if (me) Modifier.background(P.accentSoft) else Modifier) {
+                            PlayerJersey(p, u, 40.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (me) "${p.name} (you)" else p.name, style = T.bodyB, color = if (me) P.accent else P.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val mins = planMin(lg, u, p.id)
+                                Text("${p.posLabel} · age ${p.age} · ${if (p.id in starters) "Starter" else if (mins > 0) "$mins min" else "Bench"}" +
+                                    if (p.stats.gp > 0) " · ${f1(p.stats.ppg)} ppg" else "", style = T.small, color = P.sub, maxLines = 1)
+                            }
+                            Ring(p.ovr, 40.dp)
                         }
-                        Ring(p.ovr, 40.dp)
                     }
                 }
             }

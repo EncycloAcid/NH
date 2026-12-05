@@ -1121,41 +1121,85 @@ fun LocalOllamaProviderPanel(
     var downloadStatus by remember { mutableStateOf("") }
 
         // Local Ollama
-        PrimaryButton(
-            text = if (configuring) "Auto-detecting Ollama..." else "Auto-Configure (Auto-Detect)",
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !configuring && downloadingModel == null,
-        ) {
-            onConfiguring(true)
-            onTestStatus("Detecting active Ollama instance on phone or local network...")
-            scope.launch {
-                val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
-                onConfiguring(false)
-                res.onSuccess { cfg ->
-                    onTestSuccess(true)
-                    onTestStatus(cfg.message)
-                    onAvailableModels(cfg.models)
-                    var chosen = cfg.selectedModel
-                    vm.act {
-                        it.ollama.enabled = true
-                        it.ollama.provider = "ollama"
-                        it.ollama.host = cfg.host
-                        chosen = if (it.ollama.autoPickModel) {
-                            com.nh.hoopscoach.game.Ollama.pickBestModel("ollama", cfg.models)
-                        } else cfg.selectedModel
-                        it.ollama.model = chosen
+        val isPc = com.nh.hoopscoach.isDesktop
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PrimaryButton(
+                text = if (configuring) "Detecting…" else "Auto-Configure",
+                modifier = Modifier.weight(1f),
+                enabled = !configuring && downloadingModel == null,
+            ) {
+                onConfiguring(true)
+                onTestStatus("Detecting active Ollama instance...")
+                scope.launch {
+                    val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
+                    onConfiguring(false)
+                    res.onSuccess { cfg ->
+                        onTestSuccess(true)
+                        onTestStatus(cfg.message)
+                        onAvailableModels(cfg.models)
+                        var chosen = cfg.selectedModel
+                        vm.act {
+                            it.ollama.enabled = true
+                            it.ollama.provider = "ollama"
+                            it.ollama.host = cfg.host
+                            chosen = if (it.ollama.autoPickModel) {
+                                com.nh.hoopscoach.game.Ollama.pickBestModel("ollama", cfg.models)
+                            } else cfg.selectedModel
+                            it.ollama.model = chosen
+                        }
+                        vm.toast("Configured: using $chosen")
+                    }.onFailure { err ->
+                        onTestSuccess(false)
+                        onTestStatus(err.message ?: "Could not detect Ollama")
                     }
-                    vm.toast("Configured: using $chosen")
-                }.onFailure { err ->
-                    onTestSuccess(false)
-                    onTestStatus(err.message ?: "Could not detect Ollama")
+                }
+            }
+            if (isPc) {
+                SecondaryButton(
+                    text = "Start Ollama",
+                    enabled = !configuring && downloadingModel == null,
+                ) {
+                    onConfiguring(true)
+                    onTestStatus("Starting Ollama on this PC…")
+                    scope.launch {
+                        val started = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            com.nh.hoopscoach.tryStartLocalOllama()
+                        }
+                        if (!started) {
+                            onConfiguring(false)
+                            onTestSuccess(false)
+                            onTestStatus("Ollama wasn't found on this PC. Install it from ollama.com/download, or switch AI provider to Gemini / Groq.")
+                            return@launch
+                        }
+                        kotlinx.coroutines.delay(2500)
+                        val res = com.nh.hoopscoach.game.Ollama.autoConfigure(lg.ollama.host)
+                        onConfiguring(false)
+                        res.onSuccess { cfg ->
+                            onTestSuccess(true)
+                            onTestStatus(cfg.message)
+                            onAvailableModels(cfg.models)
+                            vm.act {
+                                it.ollama.enabled = true
+                                it.ollama.provider = "ollama"
+                                it.ollama.host = cfg.host
+                                it.ollama.model = cfg.selectedModel
+                            }
+                            vm.toast("Ollama started & connected!")
+                        }.onFailure {
+                            onTestSuccess(false)
+                            onTestStatus("Ollama is starting up — wait a few seconds and click Auto-Configure again.")
+                        }
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(10.dp))
 
-        // Phone setup guide toggle
+        val desktop = com.nh.hoopscoach.isDesktop
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+
+        // Setup guide toggle
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1164,7 +1208,11 @@ fun LocalOllamaProviderPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (showSetupGuide) "▼ Hide Phone Setup Guide" else "▶ How to run Ollama on your phone (Termux)",
+                if (showSetupGuide) {
+                    if (desktop) "▼ Hide PC Setup Guide" else "▼ Hide Phone Setup Guide"
+                } else {
+                    if (desktop) "▶ How to run Ollama on Windows / PC" else "▶ How to run Ollama on your phone (Termux)"
+                },
                 style = T.label.copy(fontSize = 11.sp),
                 color = P.accent,
                 modifier = Modifier.weight(1f),
@@ -1180,38 +1228,71 @@ fun LocalOllamaProviderPanel(
                     .border(1.dp, P.faint.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                     .padding(10.dp)
             ) {
-                Text("Run Ollama on your Android device in 3 steps:", style = T.bodyB, color = P.ink)
-                Spacer(Modifier.height(4.dp))
-                Text("1. Install Termux app on your phone (from F-Droid or GitHub).", style = T.small, color = P.sub)
-                Text("2. In Termux, run this command:", style = T.small, color = P.sub)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "pkg install -y ollama && ollama serve",
-                    style = T.small.copy(fontSize = 11.sp),
-                    color = P.accent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(P.surface, RoundedCornerShape(4.dp))
-                        .padding(6.dp)
-                )
-                Spacer(Modifier.height(6.dp))
-                SecondaryButton("Copy Termux command", Modifier.fillMaxWidth()) {
-                    clipboard.setText(AnnotatedString("pkg install -y ollama && ollama serve"))
-                    vm.toast("Copied to clipboard! Paste in Termux.")
+                if (desktop) {
+                    Text("Run Ollama on your PC in 3 steps (free & private):", style = T.bodyB, color = P.ink)
+                    Spacer(Modifier.height(4.dp))
+                    Text("1. Download and install Ollama for Windows from ollama.com (it runs automatically in the system tray).", style = T.small, color = P.sub)
+                    Spacer(Modifier.height(6.dp))
+                    SecondaryButton("Open ollama.com/download", Modifier.fillMaxWidth()) {
+                        runCatching { uri.openUri("https://ollama.com/download") }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("2. Pull a model (or click Download on any model below):", style = T.small, color = P.sub)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "ollama pull llama3.2:3b",
+                        style = T.small.copy(fontSize = 11.sp),
+                        color = P.accent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(P.surface, RoundedCornerShape(4.dp))
+                            .padding(6.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    SecondaryButton("Copy command", Modifier.fillMaxWidth()) {
+                        clipboard.setText(AnnotatedString("ollama pull llama3.2:3b"))
+                        vm.toast("Copied! Paste in PowerShell or Command Prompt.")
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("3. Click 'Auto-Configure' above to connect automatically.", style = T.small, color = P.sub)
+                } else {
+                    Text("Run Ollama on your Android device in 3 steps:", style = T.bodyB, color = P.ink)
+                    Spacer(Modifier.height(4.dp))
+                    Text("1. Install Termux app on your phone (from F-Droid or GitHub).", style = T.small, color = P.sub)
+                    Text("2. In Termux, run this command:", style = T.small, color = P.sub)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "pkg install -y ollama && ollama serve",
+                        style = T.small.copy(fontSize = 11.sp),
+                        color = P.accent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(P.surface, RoundedCornerShape(4.dp))
+                            .padding(6.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    SecondaryButton("Copy Termux command", Modifier.fillMaxWidth()) {
+                        clipboard.setText(AnnotatedString("pkg install -y ollama && ollama serve"))
+                        vm.toast("Copied to clipboard! Paste in Termux.")
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("3. Tap 'Auto-Configure' above or choose a model below to download!", style = T.small, color = P.sub)
                 }
-                Spacer(Modifier.height(6.dp))
-                Text("3. Tap 'Auto-Configure' above or choose a model below to download!", style = T.small, color = P.sub)
             }
         }
 
         Spacer(Modifier.height(14.dp))
-        Text("DOWNLOAD MODEL TO PHONE", style = T.label.copy(fontSize = 10.sp), color = P.accent)
+        Text(if (desktop) "DOWNLOAD MODEL TO THIS PC" else "DOWNLOAD MODEL TO PHONE", style = T.label.copy(fontSize = 10.sp), color = P.accent)
         Spacer(Modifier.height(4.dp))
-        Text("Download a mobile-optimized model directly into your device's Ollama runtime:", style = T.small, color = P.sub)
+        Text(
+            if (desktop) "Download a local model directly into Ollama on this computer:"
+            else "Download a mobile-optimized model directly into your device's Ollama runtime:",
+            style = T.small, color = P.sub,
+        )
         Spacer(Modifier.height(8.dp))
 
-        // Recommended mobile models list
-        com.nh.hoopscoach.game.Ollama.RECOMMENDED_MODELS.forEach { preset ->
+        val presets = if (desktop) com.nh.hoopscoach.game.Ollama.DESKTOP_RECOMMENDED_MODELS else com.nh.hoopscoach.game.Ollama.RECOMMENDED_MODELS
+        presets.forEach { preset ->
             val isDownloading = downloadingModel == preset.id
             val isInstalled = availableModels.contains(preset.id) || availableModels.any { it.startsWith(preset.id.substringBefore(":")) }
             val isCurrent = lg.ollama.model.equals(preset.id, ignoreCase = true)
@@ -1519,20 +1600,23 @@ Panel {
 
     if (lg.ollama.enabled) {
         Spacer(Modifier.height(14.dp))
-        val providers = listOf("ollama", "nano", "google", "openai", "anthropic", "groq", "deepseek", "openrouter", "cerebras", "mistral")
-        val providerLabels = listOf("Local", "Gemini Nano", "Gemini", "ChatGPT", "Claude", "Groq", "DeepSeek", "OpenRouter", "Cerebras", "Mistral")
-        val providerBlurbs = listOf(
-            "Ollama on a computer you run it on — free, no account needed.",
-            "On this phone through AICore (Pixel 9+): private, free, no key.",
-            "Free Gemini flash models in the cloud.",
-            "Cheap ChatGPT models (mini / 3.5).",
-            "Anthropic Claude — Haiku cheap, Sonnet richer.",
-            "Groq free-tier Llama / Gemma — very fast.",
-            "DeepSeek — cheap cloud chat for dynasty copy.",
-            "OpenRouter free (:free) Llama / Gemma / Mistral / Qwen.",
-            "Cerebras free-tier ultra-fast Llama.",
-            "Mistral free-tier Small / Nemo / Ministral.",
-        )
+        val allProviders = listOf(
+            Triple("ollama", "Local (Ollama)", "Ollama on your PC — free, private, no account needed."),
+            Triple("nano", "Gemini Nano", "On this phone through AICore (Pixel 9+): private, free, no key."),
+            Triple("google", "Gemini", "Free Gemini flash models in the cloud."),
+            Triple("openai", "ChatGPT", "Cheap ChatGPT models (mini / 3.5)."),
+            Triple("anthropic", "Claude", "Anthropic Claude — Haiku cheap, Sonnet richer."),
+            Triple("groq", "Groq", "Groq free-tier Llama / Gemma — very fast."),
+            Triple("deepseek", "DeepSeek", "DeepSeek — cheap cloud chat for dynasty copy."),
+            Triple("openrouter", "OpenRouter", "OpenRouter free (:free) Llama / Gemma / Mistral / Qwen."),
+            Triple("cerebras", "Cerebras", "Cerebras free-tier ultra-fast Llama."),
+            Triple("mistral", "Mistral", "Mistral free-tier Small / Nemo / Ministral."),
+        ).filter { (id, _, _) ->
+            id != "nano" || !com.nh.hoopscoach.isDesktop || lg.ollama.provider.equals("nano", true)
+        }
+        val providers = allProviders.map { it.first }
+        val providerLabels = allProviders.map { it.second }
+        val providerBlurbs = allProviders.map { it.third }
         val providerIdx = providers.indexOfFirst { it.equals(lg.ollama.provider, true) }.coerceAtLeast(0)
         Picker(
             label = "AI provider",

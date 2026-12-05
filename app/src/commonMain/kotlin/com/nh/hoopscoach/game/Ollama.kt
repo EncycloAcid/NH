@@ -220,10 +220,49 @@ object Ollama {
         return if (blocked) MISTRAL_MODELS.first().id else t
     }
 
+    /** Desktop PC local Ollama presets (PCs comfortably run 3B–8B models). */
+    val DESKTOP_RECOMMENDED_MODELS = listOf(
+        ModelPreset(
+            id = "llama3.2:3b",
+            name = "Llama 3.2 3B",
+            size = "2.0 GB",
+            tag = "Recommended · PC",
+            speedRating = "30–50 tok/s",
+            description = "Sharp, fast PC model (~2 GB). Great recaps, interviews, and rivalries.",
+        ),
+        ModelPreset(
+            id = "llama3.1:8b",
+            name = "Llama 3.1 8B",
+            size = "4.7 GB",
+            tag = "Richer · PC",
+            speedRating = "15–35 tok/s",
+            description = "Richer journalism and deeper storylines on a PC with 8+ GB RAM/VRAM.",
+        ),
+        ModelPreset(
+            id = "qwen2.5:7b",
+            name = "Qwen 2.5 7B",
+            size = "4.7 GB",
+            tag = "Detailed · PC",
+            speedRating = "15–35 tok/s",
+            description = "Strong structured output and grounded stats on desktop PCs.",
+        ),
+        ModelPreset(
+            id = "llama3.2:1b",
+            name = "Llama 3.2 1B",
+            size = "1.3 GB",
+            tag = "Light · fast",
+            speedRating = "50–80 tok/s",
+            description = "Ultra-lightweight model for older laptops or low-RAM PCs.",
+        ),
+    )
+
     fun snapLocalModel(id: String): String {
         val t = id.trim().ifEmpty {
             return RECOMMENDED_MODELS.first { it.tag.contains("Recommended", true) }.id
         }
+        // Desktop PCs easily run 3B/7B/8B+ local models; never overwrite a PC user's installed model
+        // with an uninstalled 1B mobile preset.
+        if (com.nh.hoopscoach.isDesktop) return t
         val low = t.lowercase()
         val heavy = Regex(""":(3|7|8|13|70)b\b""").containsMatchIn(low) || low.endsWith("3b") || low.contains("3b:")
         return if (heavy) RECOMMENDED_MODELS.first { it.tag.contains("Recommended", true) }.id else t
@@ -843,42 +882,76 @@ object Ollama {
         }
     }
 
+    /** On Windows, `localhost` often tries IPv6 `::1` first while Ollama listens on IPv4 `127.0.0.1`. */
+    private fun ollamaHostCandidates(raw: String): List<String> {
+        val cleaned = cleanHost(raw)
+        val ipv4 = cleaned.replace(Regex("://localhost(?=[:/]|$)", RegexOption.IGNORE_CASE), "://127.0.0.1")
+        return if (ipv4 != cleaned) {
+            if (com.nh.hoopscoach.isDesktop) listOf(ipv4, cleaned) else listOf(cleaned, ipv4)
+        } else listOf(cleaned)
+    }
+
     /** Test connection to Ollama server at [host] and return available model names. */
     suspend fun testConnection(host: String, timeoutMs: Int = 4000): Result<List<String>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = URL("${cleanHost(host)}/api/tags")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = timeoutMs
-                readTimeout = timeoutMs
-                setRequestProperty("Accept", "application/json")
+            var lastErr: Exception? = null
+            for (base in ollamaHostCandidates(host)) {
+                try {
+                    val url = URL("$base/api/tags")
+                    val conn = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = timeoutMs
+                        readTimeout = timeoutMs
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    val code = conn.responseCode
+                    if (code in 200..299) {
+                        val body = conn.inputStream.bufferedReader().use { it.readText() }
+                        val root = json.parseToJsonElement(body).jsonObject
+                        return@runCatching root["models"]?.jsonArray?.mapNotNull {
+                            it.jsonObject["name"]?.jsonPrimitive?.content
+                        } ?: emptyList()
+                    } else {
+                        val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
+                        throw Exception("HTTP $code: $err")
+                    }
+                } catch (e: java.net.ConnectException) {
+                    lastErr = e
+                } catch (e: java.net.SocketTimeoutException) {
+                    lastErr = e
+                }
             }
-            val code = conn.responseCode
-            if (code in 200..299) {
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val root = json.parseToJsonElement(body).jsonObject
-                val models = root["models"]?.jsonArray?.mapNotNull {
-                    it.jsonObject["name"]?.jsonPrimitive?.content
-                } ?: emptyList()
-                models
-            } else {
-                val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
-                throw Exception("HTTP $code: $err")
+            if (lastErr is java.net.ConnectException) {
+                val msg = if (com.nh.hoopscoach.isDesktop) {
+                    "Ollama isn't running on this PC (port 11434). Click 'Start Ollama' or open Ollama from the Start Menu — or switch AI provider to Gemini / Groq."
+                } else {
+                    "Ollama isn't running at ${cleanHost(host)}. Start Ollama in Termux or switch to a cloud AI provider."
+                }
+                throw Exception(msg)
             }
+            throw (lastErr ?: Exception("Could not reach Ollama at ${cleanHost(host)}"))
         }
     }
 
     /**
-     * Automatically probes localhost:11434 (on phone), 127.0.0.1:11434, 10.0.2.2:11434 (emulator),
+     * Automatically probes 127.0.0.1:11434, localhost:11434, 10.0.2.2:11434 (emulator),
      * and custom host, detects the active server, and selects the best installed model.
      */
     suspend fun autoConfigure(currentHost: String = ""): Result<AutoConfigResult> = withContext(Dispatchers.IO) {
-        val candidates = listOf(
-            currentHost.trim(),
-            "http://localhost:11434",
-            "http://127.0.0.1:11434",
-            "http://10.0.2.2:11434",
-        ).filter { it.isNotBlank() }.distinct()
+        val candidates = if (com.nh.hoopscoach.isDesktop) {
+            listOf(
+                currentHost.trim(),
+                "http://127.0.0.1:11434",
+                "http://localhost:11434",
+            )
+        } else {
+            listOf(
+                currentHost.trim(),
+                "http://localhost:11434",
+                "http://127.0.0.1:11434",
+                "http://10.0.2.2:11434",
+            )
+        }.filter { it.isNotBlank() }.distinct()
 
         for (candidate in candidates) {
             val testRes = testConnection(candidate, timeoutMs = 2500)
@@ -889,12 +962,17 @@ object Ollama {
                 val msg = if (models.isNotEmpty()) {
                     "Connected to $clean! Using '$chosen' (${models.size} models installed)."
                 } else {
-                    "Connected to $clean! No models downloaded yet on your device. Choose a model below to download."
+                    "Connected to $clean! No models downloaded yet. Choose a model below to download."
                 }
                 return@withContext Result.success(AutoConfigResult(clean, models, chosen, msg))
             }
         }
-        Result.failure(Exception("Could not find an active Ollama instance on localhost:11434, 127.0.0.1:11434, or 10.0.2.2:11434. Start Ollama in Termux or on your computer."))
+        val hint = if (com.nh.hoopscoach.isDesktop) {
+            "Could not find Ollama running on 127.0.0.1:11434 or localhost:11434. Install/start Ollama on your PC (ollama.com) or pick a cloud AI provider like Gemini or Groq."
+        } else {
+            "Could not find an active Ollama instance on localhost:11434, 127.0.0.1:11434, or 10.0.2.2:11434. Start Ollama in Termux or on your computer."
+        }
+        Result.failure(Exception(hint))
     }
 
     /**
@@ -1659,16 +1737,6 @@ object Ollama {
         onToken: ((String) -> Unit)? = null,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = URL("${cleanHost(config.host)}/api/generate")
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 10000
-                readTimeout = 120000 // 2 minutes: allows on-device mobile models to load into RAM and output tokens
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                setRequestProperty("Accept", "application/json")
-            }
-
             val threads = if (config.numThreads > 0) config.numThreads else defaultOptimalThreads()
             val needed = (prompt.length + system.length) / 3 + numPredict + 256
             require(needed <= 8192) { "The fact sheet exceeds the model context budget. Use game-written coverage for this request." }
@@ -1692,13 +1760,33 @@ object Ollama {
                 append("}}")
             }
 
-            conn.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload) }
+            var conn: HttpURLConnection? = null
+            var lastConnectErr: Exception? = null
+            for (base in ollamaHostCandidates(config.host)) {
+                try {
+                    val url = URL("$base/api/generate")
+                    val candidate = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 10000
+                        readTimeout = 120000 // 2 minutes: allows models to load into RAM and output tokens
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    candidate.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload) }
+                    conn = candidate
+                    break
+                } catch (e: java.net.ConnectException) {
+                    lastConnectErr = e
+                }
+            }
+            val activeConn = conn ?: throw (lastConnectErr ?: Exception("Could not reach Ollama at ${cleanHost(config.host)}"))
 
-            val code = conn.responseCode
+            val code = activeConn.responseCode
             if (code in 200..299) {
                 val sb = StringBuilder()
                 var completed = false
-                conn.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                activeConn.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
                     for (line in lines) {
                         if (line.isBlank()) continue
                         val root = json.parseToJsonElement(line).jsonObject
@@ -1720,7 +1808,7 @@ object Ollama {
                 if (responseText.isEmpty()) throw Exception("Empty response from Ollama")
                 responseText
             } else {
-                val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
+                val err = activeConn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
                 throw Exception("HTTP $code: $err")
             }
         }

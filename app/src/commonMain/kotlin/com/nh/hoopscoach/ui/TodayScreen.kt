@@ -78,51 +78,66 @@ fun recordLine(lg: League, t: Team): String {
 private fun SeasonToday(vm: GameViewModel, lg: League) {
     val u = lg.user
     val today = Season.userGameToday(lg) ?: Season.nextUserGame(lg)
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            ScreenHeader("${lg.season} · Game ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} of ${Schedule.REG_DAYS}", u.school, recordLine(lg, u)) {
-                HeaderIcon(MenuIcons.Calendar, "Calendar") { vm.push(Route.Calendar) }
-                HelpButton(vm)
-                TeamBadge(u, 46.dp)
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val desktopWide = com.nh.hoopscoach.isDesktop && maxWidth >= 740.dp
+        if (desktopWide) {
+            DesktopDashboardScreen(vm, lg)
+            return@BoxWithConstraints
+        }
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+            run {
+                item {
+                    ScreenHeader("${lg.season} · Game ${(u.gp + 1).coerceAtMost(Schedule.REG_DAYS)} of ${Schedule.REG_DAYS}", u.school, recordLine(lg, u)) {
+                        HeaderIcon(MenuIcons.Calendar, "Calendar") { vm.push(Route.Calendar) }
+                        HelpButton(vm)
+                        TeamBadge(u, 46.dp)
+                    }
+                }
+                // Two tabs, so the page isn't one long scroll: your day first, then the rest of the league.
+                item { TodayTabs(vm) }
+                if (vm.todayTab == 0) {
+                    if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
+                    if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
+                    if (lg.playerMode) item { ShootaroundCard(vm, lg) }
+                    if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
+                    if (lg.playerMode) item { RivalTodayCard(vm, lg) }
+                    if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
+                    if (today != null) item { NextUp(vm, lg, today) }
+                    Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
+                    item { MidnightMadnessCard(vm, lg) }
+                    item { SummerTourCard(vm, lg) }
+                    item { NcaaCaseCard(vm, lg) }
+                    item { CoachDeskCards(vm, lg) }
+                    item { StorylinesPanel(vm, lg) }
+                    item { LatestMyMoment(vm, lg) }
+                    item { InjuryReport(vm, lg, u) }
+                    if (!lg.playerMode) item { GoalsCard(lg) }
+                    item { Form(vm, lg, u) }
+                    if (u.gp >= 8) item { Outlook(vm, lg) }
+                    item { TopPlayers(vm, lg, u) }
+                } else {
+                    item { PreviewCard(vm, lg) }
+                    item { TitleDefenseCard(lg) }
+                    item { TvCard(vm, lg) }
+                    item { DispatchCard(vm, lg) }
+                    item { PickemCard(vm, lg) }
+                    item { BinderTodayCard(vm, lg) }
+                    item { TopTenCard(vm, lg) }
+                    item { MarqueeCard(vm, lg) }
+                    item { ConfSnapshot(vm, lg, u) }
+                    item { FollowingCard(vm, lg) }
+                    if (lg.playerMode) item { SocialStrip(vm, lg) }
+                    item { Headlines(vm, lg) }
+                }
+                item { Spacer(Modifier.height(20.dp)) }
+                item { Spacer(Modifier.height(20.dp)) }
             }
         }
-        // Two tabs, so the page isn't one long scroll: your day first, then the rest of the league.
-        item { TodayTabs(vm) }
-        if (vm.todayTab == 0) {
-            if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
-            if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
-            if (lg.playerMode) item { ShootaroundCard(vm, lg) }
-            if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
-            if (lg.playerMode) item { RivalTodayCard(vm, lg) }
-            if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
-            if (today != null) item { NextUp(vm, lg, today) }
-            Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
-            item { MidnightMadnessCard(vm, lg) }
-            item { SummerTourCard(vm, lg) }
-            item { NcaaCaseCard(vm, lg) }
-            item { CoachDeskCards(vm, lg) }
-            item { StorylinesPanel(vm, lg) }
-            item { LatestMyMoment(vm, lg) }
-            item { InjuryReport(vm, lg, u) }
-            if (!lg.playerMode) item { GoalsCard(lg) }
-            item { Form(vm, lg, u) }
-            if (u.gp >= 8) item { Outlook(vm, lg) }
-            item { TopPlayers(vm, lg, u) }
-        } else {
-            item { PreviewCard(vm, lg) }
-            item { TitleDefenseCard(lg) }
-            item { TvCard(vm, lg) }
-            item { DispatchCard(vm, lg) }
-            item { PickemCard(vm, lg) }
-            item { BinderTodayCard(vm, lg) }
-            item { TopTenCard(vm, lg) }
-            item { MarqueeCard(vm, lg) }
-            item { ConfSnapshot(vm, lg, u) }
-            item { FollowingCard(vm, lg) }
-            if (lg.playerMode) item { SocialStrip(vm, lg) }
-            item { Headlines(vm, lg) }
-        }
-        item { Spacer(Modifier.height(20.dp)) }
+        com.nh.hoopscoach.PlatformLazyVerticalScrollbar(
+            listState,
+            Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 6.dp, bottom = 6.dp),
+        )
     }
 }
 
@@ -382,7 +397,7 @@ private fun Form(vm: GameViewModel, lg: League, t: Team) {
 }
 
 @Composable
-private fun ConfSnapshot(vm: GameViewModel, lg: League, t: Team) {
+internal fun ConfSnapshot(vm: GameViewModel, lg: League, t: Team) {
     val st = Season.standings(lg, t.confId)
     val idx = st.indexOf(t)
     val shown = (st.take(4).mapIndexed { i, x -> i to x } + if (idx >= 4) listOf(idx to t) else emptyList())
@@ -471,7 +486,7 @@ fun PlayerJersey(p: Player, t: Team?, size: androidx.compose.ui.unit.Dp, plate: 
 }
 
 @Composable
-private fun Headlines(vm: GameViewModel, lg: League) {
+internal fun Headlines(vm: GameViewModel, lg: League) {
     val items = lg.news.filter { it.season == lg.season }.takeLast(4).reversed()
     if (items.isEmpty()) return
     Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
