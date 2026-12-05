@@ -56,10 +56,14 @@ fun PickemCard(vm: GameViewModel, lg: League) {
     val s = lg.pickem
     if (s.games.isEmpty() || s.season != lg.season) return
     val schedule = LeagueLists.games(lg)
-    Section("Pick'em · week ${s.week + 1}")
+    // The next game to pick by default (the rest of the week on a tap), so the card stays short.
+    var all by androidx.compose.runtime.remember(s.week) { androidx.compose.runtime.mutableStateOf(false) }
+    val next = s.games.firstOrNull { pg -> pg.pick < 0 && schedule.firstOrNull { it.id == pg.gameId }?.played == false } ?: s.games.first()
+    val shown = if (all) s.games else listOf(next)
+    Section("Pick'em · week ${s.week + 1}", action = if (s.games.size > 1) (if (all) "Less" else "All ${s.games.size}") else null, onAction = { all = !all })
     Panel {
         Text("Pick the winners. Three right: two card packs. Two right: one. Five in a row: a bonus pack.", style = T.small, color = P.sub)
-        s.games.forEach { pg ->
+        shown.forEach { pg ->
             val g = schedule.firstOrNull { it.id == pg.gameId } ?: return@forEach
             val away = lg.team(g.away); val home = lg.team(g.home)
             Spacer(Modifier.height(10.dp))

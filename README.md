@@ -1,6 +1,6 @@
 # Hoops Dynasty Pro
 
-A basketball career game for **Android and PC** (version **3.9-pro.289**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
+A basketball career game for **Android and PC** (version **3.9-pro.290**), written in Kotlin with [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/). One shared codebase (`commonMain`) powers both: update the game once and the phone and the PC ship the same changes.
 
 Three ways to play, all in one app:
 
@@ -14,7 +14,7 @@ The design is clean and neutral, with light and dark modes, and takes its accent
 
 ## Install
 
-Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.289.apk`.
+Every push to the branch builds Android and PC packages and publishes them on the **Releases** page (each release lists what changed in that build). File names end with the version, for example `HoopsDynasty-3.9-pro.290.apk`.
 
 | Platform | Artifact | Needs |
 | --- | --- | --- |
@@ -48,6 +48,18 @@ Every push to the branch builds Android and PC packages and publishes them on th
 - Keys: **Space**/**Enter** continue, **S** sims the day, **W** sims a week, **1-5** switch tabs, **Esc** goes back, **Ctrl+S** saves, **F1** lists them.
 - Saves live under `~/.hoopsdynasty/` (on Windows `%USERPROFILE%\.hoopsdynasty\`), with slots in `saves/`.
 - Phone and PC share one save format. Move a dynasty with **Export** / **Import Save**, or over Wi-Fi with **Settings → Phone and PC**.
+
+## What's new in 3.9-pro.290: shorter pages
+
+Today was up to nine phone screens long. Now:
+- **Two tabs on Today.** **For you** holds your game, your decisions, your player and team, health, badges, storylines and your rival. **Around the league** holds the TV debate, the Dispatch, pick'em, cards, the Top 10, big games, standings, social and the news. It's in every mode (college and pro player, college and NBA coach), and each tab is about a third of the old page.
+- **Shorter cards, with "All" for the rest:**
+  - the Dispatch: 3 headlines and 2 rumors;
+  - big games: 3;
+  - pick'em: the next game to pick;
+  - social: the latest post;
+  - league news: 4 headlines.
+- **Me:** a smaller player card (still tap to flip), the top 3 of the award race, and "Your story so far" folded to four lines.
 
 ## What's new in 3.9-pro.289: previews with something to say, and AI on more pages
 

@@ -201,7 +201,7 @@ private fun MediaCard(p: Post, lg: League?) {
 @Composable
 fun SocialStrip(vm: GameViewModel, lg: League) {
     val r = lg.road ?: return
-    val posts = r.feed.filter { it.season == lg.season }.takeLast(2).reversed()
+    val posts = r.feed.filter { it.season == lg.season }.takeLast(1)
     if (posts.isEmpty()) return
     Section("Social · ${Road.count(r.followers)} followers", action = "See all", onAction = { vm.socialTab = 0; vm.push(Route.Social) })
     GroupList(posts, inset = 60.dp) { p -> PostRow(p, lg = lg) }

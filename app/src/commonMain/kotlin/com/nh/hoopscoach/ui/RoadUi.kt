@@ -346,7 +346,7 @@ fun HeroScreen(vm: GameViewModel, lg: League) {
             lg.hero?.let { me ->
                 Section("Your card")
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TradingCard(lg, me, width = 250.dp)
+                    TradingCard(lg, me, width = 170.dp)
                     Text("Tap to flip", style = T.small, color = P.faint, modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -357,7 +357,7 @@ fun HeroScreen(vm: GameViewModel, lg: League) {
         if (vm.meTab == 0) item {
             com.nh.hoopscoach.game.AiDesk.yourStory(lg)?.let { page ->
                 Section("Your story so far")
-                Panel { AiWritten(vm, lg, page, style = T.small) }
+                Panel { AiWritten(vm, lg, page, style = T.small, collapsedLines = 4) }
             }
         }
         if (vm.meTab == 0) item { RivalPanel(vm, lg) }
@@ -758,7 +758,7 @@ internal fun RacePanel(vm: GameViewModel, lg: League) {
             if (fr > 0) (if (lg.pro) "No. $fr in the Rookie of the Year race" else "No. $fr among freshmen") else null,
         ).joinToString(" · "), style = T.small, color = P.sub)
         Spacer(Modifier.height(10.dp))
-        val top = ladder.take(5)
+        val top = ladder.take(3)
         top.forEachIndexed { i, (p, pt) -> RaceRow(i + 1, p, pt, p.id == h.id) }
         if (rank > 5) {
             Text("···", style = T.small, color = P.faint, modifier = Modifier.padding(start = 6.dp))

@@ -86,37 +86,42 @@ private fun SeasonToday(vm: GameViewModel, lg: League) {
                 TeamBadge(u, 46.dp)
             }
         }
-        if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
-        if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
-        if (lg.playerMode) item { ShootaroundCard(vm, lg) }
-        if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
-        if (lg.playerMode) item { RivalTodayCard(vm, lg) }
-        if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
-        Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
-        item { MidnightMadnessCard(vm, lg) }
-        item { SummerTourCard(vm, lg) }
-        item { NcaaCaseCard(vm, lg) }
-        item { CoachDeskCards(vm, lg) }
-        item { StorylinesPanel(vm, lg) }
-        item { LatestMyMoment(vm, lg) }
-        item { PreviewCard(vm, lg) }
-        if (today != null) item { NextUp(vm, lg, today) }
-        item { TitleDefenseCard(lg) }
-        item { TvCard(vm, lg) }
-        item { DispatchCard(vm, lg) }
-        item { PickemCard(vm, lg) }
-        item { BinderTodayCard(vm, lg) }
-        item { TopTenCard(vm, lg) }
-        item { MarqueeCard(vm, lg) }
-        item { InjuryReport(vm, lg, u) }
-        if (!lg.playerMode) item { GoalsCard(lg) }
-        item { Form(vm, lg, u) }
-        if (u.gp >= 8) item { Outlook(vm, lg) }
-        item { ConfSnapshot(vm, lg, u) }
-        item { FollowingCard(vm, lg) }
-        item { TopPlayers(vm, lg, u) }
-        if (lg.playerMode) item { SocialStrip(vm, lg) }
-        item { Headlines(vm, lg) }
+        // Two tabs, so the page isn't one long scroll: your day first, then the rest of the league.
+        item { TodayTabs(vm) }
+        if (vm.todayTab == 0) {
+            if (lg.playerMode) item { HeroTodayCard(vm, lg); PlayerInbox(vm, lg) }
+            if (lg.playerMode) item { HeroMedicalCard(vm, lg) }
+            if (lg.playerMode) item { ShootaroundCard(vm, lg) }
+            if (lg.playerMode) item { HeroBadgesCard(vm, lg) }
+            if (lg.playerMode) item { RivalTodayCard(vm, lg) }
+            if (lg.playerMode && lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
+            if (today != null) item { NextUp(vm, lg, today) }
+            Rivalries.latestUserRivalry(lg)?.let { g -> item { Spacer(Modifier.height(CardGap)); NewspaperBanner(vm, lg, g) } }
+            item { MidnightMadnessCard(vm, lg) }
+            item { SummerTourCard(vm, lg) }
+            item { NcaaCaseCard(vm, lg) }
+            item { CoachDeskCards(vm, lg) }
+            item { StorylinesPanel(vm, lg) }
+            item { LatestMyMoment(vm, lg) }
+            item { InjuryReport(vm, lg, u) }
+            if (!lg.playerMode) item { GoalsCard(lg) }
+            item { Form(vm, lg, u) }
+            if (u.gp >= 8) item { Outlook(vm, lg) }
+            item { TopPlayers(vm, lg, u) }
+        } else {
+            item { PreviewCard(vm, lg) }
+            item { TitleDefenseCard(lg) }
+            item { TvCard(vm, lg) }
+            item { DispatchCard(vm, lg) }
+            item { PickemCard(vm, lg) }
+            item { BinderTodayCard(vm, lg) }
+            item { TopTenCard(vm, lg) }
+            item { MarqueeCard(vm, lg) }
+            item { ConfSnapshot(vm, lg, u) }
+            item { FollowingCard(vm, lg) }
+            if (lg.playerMode) item { SocialStrip(vm, lg) }
+            item { Headlines(vm, lg) }
+        }
         item { Spacer(Modifier.height(20.dp)) }
     }
 }
@@ -467,7 +472,7 @@ fun PlayerJersey(p: Player, t: Team?, size: androidx.compose.ui.unit.Dp, plate: 
 
 @Composable
 private fun Headlines(vm: GameViewModel, lg: League) {
-    val items = lg.news.filter { it.season == lg.season }.takeLast(6).reversed()
+    val items = lg.news.filter { it.season == lg.season }.takeLast(4).reversed()
     if (items.isEmpty()) return
     Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
     GroupList(items, inset = 34.dp) { n -> HeadlineRow(vm, lg, n) }

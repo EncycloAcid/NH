@@ -264,9 +264,12 @@ fun TitleDefenseCard(lg: League) {
 /** The big nights in the next few days, league-wide: Christmas, national TV, top-10 showdowns, rivalry games. */
 @Composable
 fun MarqueeCard(vm: GameViewModel, lg: League) {
-    val games = com.nh.hoopscoach.game.Marquee.upcoming(lg)
-    if (games.isEmpty()) return
-    Section("Big games")
+    val all = com.nh.hoopscoach.game.Marquee.upcoming(lg)
+    if (all.isEmpty()) return
+    // Your game and the next two by default; the rest on a tap.
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val games = if (open) all else all.take(3)
+    Section("Big games", action = if (all.size > 3) (if (open) "Less" else "All ${all.size}") else null, onAction = { open = !open })
     GroupList(games) { g ->
         val h = lg.team(g.home); val a = lg.team(g.away)
         val mine = g.involves(lg.userTeamId)

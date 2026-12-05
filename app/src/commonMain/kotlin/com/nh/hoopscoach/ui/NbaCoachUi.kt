@@ -160,87 +160,93 @@ fun NbaCoachToday(vm: GameViewModel, lg: League) {
     val c = lg.userCoach
     LazyColumn(Modifier.fillMaxSize()) {
         item { ScreenHeader("${lg.season} · ${proPhase(lg)}", u.name, "Coach ${c.name} · ${teamLine(lg, u)}") { HelpButton(vm); TeamBadge(u, 50.dp) } }
-        if (lg.phase == Phase.PLAYOFFS) item { PlayoffCard(vm, lg) }
-        item { CoachDeskCards(vm, lg) }
-        item { StorylinesPanel(vm, lg) }
-        Season.userGameToday(lg)?.let { g ->
+        // Two tabs, so the page isn't one long scroll: your team's day first, then the rest of the league.
+        item { TodayTabs(vm) }
+        if (vm.todayTab == 0) {
+            if (lg.phase == Phase.PLAYOFFS) item { PlayoffCard(vm, lg) }
+            item { CoachDeskCards(vm, lg) }
+            item { StorylinesPanel(vm, lg) }
+            Season.userGameToday(lg)?.let { g ->
+                item {
+                    val opp = lg.team(g.opp(u.id))
+                    val win = com.nh.hoopscoach.game.Rankings.winProbFor(lg, g, u.id)
+                    Section("Next up")
+                    Panel {
+                        val big = com.nh.hoopscoach.game.Marquee.label(lg, g)
+                        Text((if (big.isNotEmpty()) big else if (g.label.isNotEmpty()) g.label else if (g.home == u.id) "Home" else "Away").uppercase(), style = T.label, color = if (big.isNotEmpty()) P.gold else P.accent)
+                        com.nh.hoopscoach.game.CoachRivals.pregame(lg, g)?.let { Text(it, style = T.small, color = P.bad) }
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MatchSide(lg, u, Modifier.weight(1f))
+                            Text(if (g.home == u.id) "VS" else "AT", style = T.h2, color = P.faint)
+                            MatchSide(lg, opp, Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        WinChance(win, opp)
+                        Text("Set the rotation and game plan on the Team tab.", style = T.small, color = P.sub, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
             item {
-                val opp = lg.team(g.opp(u.id))
-                val win = com.nh.hoopscoach.game.Rankings.winProbFor(lg, g, u.id)
-                Section("Next up")
+                val games = (u.w + u.l).coerceAtLeast(1)
+                val total = ProLeague.seasonGames(lg)
+                val pace = (u.w.toDouble() / games * total).toInt()
+                Section("The owner")
                 Panel {
-                    val big = com.nh.hoopscoach.game.Marquee.label(lg, g)
-                    Text((if (big.isNotEmpty()) big else if (g.label.isNotEmpty()) g.label else if (g.home == u.id) "Home" else "Away").uppercase(), style = T.label, color = if (big.isNotEmpty()) P.gold else P.accent)
-                    com.nh.hoopscoach.game.CoachRivals.pregame(lg, g)?.let { Text(it, style = T.small, color = P.bad) }
-                    Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        MatchSide(lg, u, Modifier.weight(1f))
-                        Text(if (g.home == u.id) "VS" else "AT", style = T.h2, color = P.faint)
-                        MatchSide(lg, opp, Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(NbaCoach.securityLabel(c.security).uppercase(), style = T.label, color = securityColor(c.security))
+                            Text(if (ps.expect >= 0) "Expects about ${ps.expect} wins" else "Expects a winning team", style = T.head, color = P.ink)
+                            if (u.w + u.l > 0) Text("On pace for $pace. ${if (pace >= ps.expect) "He likes what he sees." else "He's watching."}", style = T.small, color = P.sub)
+                        }
+                        Ring(c.security, 48.dp, label = "JOB")
                     }
-                    Spacer(Modifier.height(14.dp))
-                    WinChance(win, opp)
-                    Text("Set the rotation and game plan on the Team tab.", style = T.small, color = P.sub, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        }
-        item { NbaPreviewCard(vm, lg) }
-        item {
-            val games = (u.w + u.l).coerceAtLeast(1)
-            val total = ProLeague.seasonGames(lg)
-            val pace = (u.w.toDouble() / games * total).toInt()
-            Section("The owner")
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(NbaCoach.securityLabel(c.security).uppercase(), style = T.label, color = securityColor(c.security))
-                        Text(if (ps.expect >= 0) "Expects about ${ps.expect} wins" else "Expects a winning team", style = T.head, color = P.ink)
-                        if (u.w + u.l > 0) Text("On pace for $pace. ${if (pace >= ps.expect) "He likes what he sees." else "He's watching."}", style = T.small, color = P.sub)
+                    Spacer(Modifier.height(8.dp))
+                    GrowBar(c.security / 100f, Modifier.fillMaxWidth(), securityColor(c.security), 8.dp)
+                    ProjectionLines(lg)
+                    com.nh.hoopscoach.game.CoachContracts.ensure(lg)
+                    Text("Your contract: ${com.nh.hoopscoach.game.CoachContracts.line(lg)}", style = T.small, color = if (c.contractYears <= 1) P.warn else P.sub, modifier = Modifier.padding(top = 8.dp))
+                    if (lg.phase == Phase.REGULAR) {
+                        val dl = Trades.deadlineDay(lg)
+                        Text(if (lg.day <= dl) "Trade deadline: day $dl. Make deals on the Trades tab." else "The trade deadline has passed.", style = T.small, color = P.sub, modifier = Modifier.padding(top = 8.dp))
                     }
-                    Ring(c.security, 48.dp, label = "JOB")
-                }
-                Spacer(Modifier.height(8.dp))
-                GrowBar(c.security / 100f, Modifier.fillMaxWidth(), securityColor(c.security), 8.dp)
-                ProjectionLines(lg)
-                com.nh.hoopscoach.game.CoachContracts.ensure(lg)
-                Text("Your contract: ${com.nh.hoopscoach.game.CoachContracts.line(lg)}", style = T.small, color = if (c.contractYears <= 1) P.warn else P.sub, modifier = Modifier.padding(top = 8.dp))
-                if (lg.phase == Phase.REGULAR) {
-                    val dl = Trades.deadlineDay(lg)
-                    Text(if (lg.day <= dl) "Trade deadline: day $dl. Make deals on the Trades tab." else "The trade deadline has passed.", style = T.small, color = P.sub, modifier = Modifier.padding(top = 8.dp))
                 }
             }
-        }
-        item {
-            val st = ProSeason.standings(lg, u.confId)
-            val me = st.indexOf(u)
-            val shown = st.withIndex().filter { (i, _) -> i < 6 || abs(i - me) <= 1 }.map { it.value }.distinct()
-            Section(lg.conf(u.confId).name, action = "All", onAction = { vm.leagueTab = 0; vm.select(Tab.LEAGUE) })
-            GroupList(shown) { t -> StandingRow(vm, lg, st.indexOf(t) + 1, t, st.first()) }
-        }
-        item { TitleDefenseCard(lg) }
-        item { TvCard(vm, lg) }
-        item { DispatchCard(vm, lg) }
-        item { PickemCard(vm, lg) }
-        item { BinderTodayCard(vm, lg) }
-        item { TopTenCard(vm, lg) }
-        item { MarqueeCard(vm, lg) }
-        item { GoalsCard(lg) }
-        item { InjuryReport(vm, lg, u) }
-        item {
-            val leaders = lg.rosterOf(u).filter { it.stats.gp > 0 }.sortedByDescending { it.stats.ppg }.take(4)
-            if (leaders.isNotEmpty()) {
-                Section("Your leaders")
-                GroupList(leaders, inset = 70.dp) { p -> PlayerLine(vm, lg, u, p, "%.1f pts · %.1f reb · %.1f ast · %.1f min".format(p.stats.ppg, p.stats.rpg, p.stats.apg, p.stats.mpg)) }
+            item { GoalsCard(lg) }
+            item { InjuryReport(vm, lg, u) }
+            item {
+                val leaders = lg.rosterOf(u).filter { it.stats.gp > 0 }.sortedByDescending { it.stats.ppg }.take(4)
+                if (leaders.isNotEmpty()) {
+                    Section("Your leaders")
+                    GroupList(leaders, inset = 70.dp) { p -> PlayerLine(vm, lg, u, p, "%.1f pts · %.1f reb · %.1f ast · %.1f min".format(p.stats.ppg, p.stats.rpg, p.stats.apg, p.stats.mpg)) }
+                }
+            }
+        } else {
+            item { NbaPreviewCard(vm, lg) }
+            item {
+                val st = ProSeason.standings(lg, u.confId)
+                val me = st.indexOf(u)
+                val shown = st.withIndex().filter { (i, _) -> i < 6 || abs(i - me) <= 1 }.map { it.value }.distinct()
+                Section(lg.conf(u.confId).name, action = "All", onAction = { vm.leagueTab = 0; vm.select(Tab.LEAGUE) })
+                GroupList(shown) { t -> StandingRow(vm, lg, st.indexOf(t) + 1, t, st.first()) }
+            }
+            item { TitleDefenseCard(lg) }
+            item { TvCard(vm, lg) }
+            item { DispatchCard(vm, lg) }
+            item { PickemCard(vm, lg) }
+            item { BinderTodayCard(vm, lg) }
+            item { TopTenCard(vm, lg) }
+            item { MarqueeCard(vm, lg) }
+            item {
+                val news = lg.news.filter { it.season == lg.season }.takeLast(6).reversed()
+                if (news.isNotEmpty()) {
+                    Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
+                    GroupList(news, inset = 34.dp) { n -> HeadlineRow(vm, lg, n) }
+                }
+                Spacer(Modifier.height(20.dp))
             }
         }
-        item {
-            val news = lg.news.filter { it.season == lg.season }.takeLast(6).reversed()
-            if (news.isNotEmpty()) {
-                Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
-                GroupList(news, inset = 34.dp) { n -> HeadlineRow(vm, lg, n) }
-            }
-            Spacer(Modifier.height(20.dp))
-        }
+        item { Spacer(Modifier.height(20.dp)) }
     }
 }
 

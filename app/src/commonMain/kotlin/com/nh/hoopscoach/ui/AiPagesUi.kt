@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
  * that fails the fact check keeps the game's text and says why.
  */
 @Composable
-fun AiWritten(vm: GameViewModel, lg: League, page: AiDesk.Page?, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = T.body, auto: Boolean = true) {
+fun AiWritten(vm: GameViewModel, lg: League, page: AiDesk.Page?, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = T.body, auto: Boolean = true, collapsedLines: Int = 0) {
     page ?: return
     @Suppress("UNUSED_VARIABLE") val rev = vm.rev
     val kept = AiDesk.note(lg, page.key)
@@ -48,7 +48,12 @@ fun AiWritten(vm: GameViewModel, lg: League, page: AiDesk.Page?, modifier: Modif
     }
     LaunchedEffect(page.key) { if (auto && kept == null && AiDesk.auto(lg.ollama, page.feature)) go() }
     androidx.compose.foundation.layout.Column(modifier) {
-        Text(kept?.text ?: page.gameText, style = style, color = P.ink)
+        // A long page can start folded (a few lines and "More"), so it doesn't stretch the screen.
+        var folded by remember(page.key) { mutableStateOf(collapsedLines > 0) }
+        Text(kept?.text ?: page.gameText, style = style, color = P.ink, maxLines = if (folded) collapsedLines else Int.MAX_VALUE,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        if (collapsedLines > 0) Text(if (folded) "More" else "Less", style = T.small.copy(fontSize = 11.sp), color = P.accent,
+            modifier = Modifier.clickable { folded = !folded }.padding(vertical = 4.dp))
         if (on) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             AiBadge(kept != null, kept?.by.orEmpty(), fallbackReason = if (kept == null) why else "")
             Spacer(Modifier.width(8.dp))

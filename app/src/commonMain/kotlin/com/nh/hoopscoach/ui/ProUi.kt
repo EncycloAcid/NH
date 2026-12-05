@@ -148,163 +148,168 @@ fun ProTodayScreen(vm: GameViewModel, lg: League) {
         item {
             ScreenHeader("${lg.season} · ${proPhase(lg)}", u.name, teamLine(lg, u)) { HelpButton(vm); TeamBadge(u, 50.dp) }
         }
-        // In the playoffs, where your series stands comes first.
-        if (lg.phase == Phase.PLAYOFFS) item { PlayoffCard(vm, lg) }
-        if (r.tradedSeason == lg.season && r.tradeNote.isNotEmpty() && lg.phase == Phase.REGULAR && lg.day - r.tradedDay in 0..7) item {
-            Section("Trade")
-            Panel(color = P.hero) {
-                Text("TRADED", style = T.label, color = P.onHero.copy(alpha = 0.8f))
-                Text(u.name.uppercase(), style = T.hero.copy(fontSize = 28.sp, lineHeight = 28.sp), color = P.onHero)
-                Text(r.tradeNote, style = T.small, color = P.onHero.copy(alpha = 0.9f))
+        // Two tabs, so the page isn't one long scroll: your day first, then the rest of the league.
+        item { TodayTabs(vm) }
+        if (vm.todayTab == 0) {
+            // In the playoffs, where your series stands comes first.
+            if (lg.phase == Phase.PLAYOFFS) item { PlayoffCard(vm, lg) }
+            if (r.tradedSeason == lg.season && r.tradeNote.isNotEmpty() && lg.phase == Phase.REGULAR && lg.day - r.tradedDay in 0..7) item {
+                Section("Trade")
+                Panel(color = P.hero) {
+                    Text("TRADED", style = T.label, color = P.onHero.copy(alpha = 0.8f))
+                    Text(u.name.uppercase(), style = T.hero.copy(fontSize = 28.sp, lineHeight = 28.sp), color = P.onHero)
+                    Text(r.tradeNote, style = T.small, color = P.onHero.copy(alpha = 0.9f))
+                }
             }
-        }
-        item { HeroTodayCard(vm, lg) }
-        if (lg.hero?.proYears == 0 && lg.phase == Phase.REGULAR && lg.day <= 21) com.nh.hoopscoach.game.AiDesk.yourDraft(lg)?.let { page ->
-            item {
-                Section("Draft Night, graded")
-                Panel { AiWritten(vm, lg, page, style = T.small) }
+            item { HeroTodayCard(vm, lg) }
+            if (lg.hero?.proYears == 0 && lg.phase == Phase.REGULAR && lg.day <= 21) com.nh.hoopscoach.game.AiDesk.yourDraft(lg)?.let { page ->
+                item {
+                    Section("Draft Night, graded")
+                    Panel { AiWritten(vm, lg, page, style = T.small) }
+                }
             }
-        }
-        item { RivalTodayCard(vm, lg) }
-        item { CoachTodayCard(vm, lg) }
-        item { AllStarInviteCard(vm, lg) }
-        item { PlayerInbox(vm, lg, press = false) }
-        item { HeroMedicalCard(vm, lg) }
-        item { ShootaroundCard(vm, lg) }
-        item { HeroBadgesCard(vm, lg) }
-        if (lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
-        item { StorylinesPanel(vm, lg) }
-        item { TitleDefenseCard(lg) }
-        item { TvCard(vm, lg) }
-        item { DispatchCard(vm, lg) }
-        item { PickemCard(vm, lg) }
-        item { BinderTodayCard(vm, lg) }
-        item { TopTenCard(vm, lg) }
-        item { MarqueeCard(vm, lg) }
-        item { InjuryReport(vm, lg, u) }
-        if (lg.phase == Phase.REGULAR) item { NbaPreviewCard(vm, lg) }
-        if (lg.phase == Phase.REGULAR && u.w + u.l >= 7) item {
-            Section("Season outlook")
-            Panel { ProjectionLines(lg) }
-        }
-        Season.userGameToday(lg)?.let { g ->
-            item {
-                val opp = lg.team(g.opp(u.id))
-                Section("Next up")
-                Panel {
-                    Text((if (g.label.isNotEmpty()) g.label else if (g.home == u.id) "Home" else "Away").uppercase(), style = T.label, color = P.accent)
-                    val stakes = com.nh.hoopscoach.game.BigNights.stakes(lg, g)
-                    if (stakes.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Tag(stakes.uppercase(), P.bad, filled = true)
-                            Spacer(Modifier.width(8.dp))
-                            Text("A big night: more big moments, and they start earlier.", style = T.small, color = P.sub)
+            item { RivalTodayCard(vm, lg) }
+            item { CoachTodayCard(vm, lg) }
+            item { AllStarInviteCard(vm, lg) }
+            item { PlayerInbox(vm, lg, press = false) }
+            item { HeroMedicalCard(vm, lg) }
+            item { ShootaroundCard(vm, lg) }
+            item { HeroBadgesCard(vm, lg) }
+            if (lg.lineage.isNotEmpty()) item { LegacyCard(vm, lg) }
+            item { StorylinesPanel(vm, lg) }
+            item { InjuryReport(vm, lg, u) }
+            if (lg.phase == Phase.REGULAR && u.w + u.l >= 7) item {
+                Section("Season outlook")
+                Panel { ProjectionLines(lg) }
+            }
+            Season.userGameToday(lg)?.let { g ->
+                item {
+                    val opp = lg.team(g.opp(u.id))
+                    Section("Next up")
+                    Panel {
+                        Text((if (g.label.isNotEmpty()) g.label else if (g.home == u.id) "Home" else "Away").uppercase(), style = T.label, color = P.accent)
+                        val stakes = com.nh.hoopscoach.game.BigNights.stakes(lg, g)
+                        if (stakes.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Tag(stakes.uppercase(), P.bad, filled = true)
+                                Spacer(Modifier.width(8.dp))
+                                Text("A big night: more big moments, and they start earlier.", style = T.small, color = P.sub)
+                            }
                         }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        MatchSide(lg, u, Modifier.weight(1f))
-                        Text(if (g.home == u.id) "VS" else "AT", style = T.h2, color = P.faint)
-                        MatchSide(lg, opp, Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    WinChance(com.nh.hoopscoach.game.Rankings.winProbFor(lg, g, u.id), opp)
-                    Rival.active(lg)?.takeIf { Rival.isDuel(lg, g) }?.let { rv ->
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Tag("RIVAL GAME", P.bad)
-                            Spacer(Modifier.width(8.dp))
-                            Text("${rv.name} is on the other side.", style = T.small, color = P.ink)
+                            MatchSide(lg, u, Modifier.weight(1f))
+                            Text(if (g.home == u.id) "VS" else "AT", style = T.h2, color = P.faint)
+                            MatchSide(lg, opp, Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        WinChance(com.nh.hoopscoach.game.Rankings.winProbFor(lg, g, u.id), opp)
+                        Rival.active(lg)?.takeIf { Rival.isDuel(lg, g) }?.let { rv ->
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Tag("RIVAL GAME", P.bad)
+                                Spacer(Modifier.width(8.dp))
+                                Text("${rv.name} is on the other side.", style = T.small, color = P.ink)
+                            }
+                        }
+                        if (lg.ollama.enabled && lg.ollama.scoutingKeys) {
+                            AiScoutingCard(vm, lg, g)
                         }
                     }
-                    if (lg.ollama.enabled && lg.ollama.scoutingKeys) {
-                        AiScoutingCard(vm, lg, g)
+                }
+            }
+            if (r.allTimeNote.isNotEmpty() && r.allTimeSeason == lg.season && lg.day - r.allTimeDay in 0..5 && lg.phase != Phase.OFFSEASON) item {
+                Section("All-time list", action = "See it", onAction = { vm.select(Tab.CAREER) })
+                Panel(color = P.hero) {
+                    Text("ALL-TIME LIST", style = T.label, color = P.onHero.copy(alpha = 0.8f))
+                    Text("NO. ${r.allTimeRank}", style = T.hero.copy(fontSize = 30.sp, lineHeight = 30.sp), color = P.onHero)
+                    Text(r.allTimeNote, style = T.small, color = P.onHero.copy(alpha = 0.9f))
+                }
+            }
+            if (r.press != null) item { PressCard(vm, lg) }
+            if (r.suitors.isNotEmpty()) item {
+                Section("Trade request")
+                Panel(onClick = { vm.select(Tab.RECRUIT) }) {
+                    Text("${r.suitors.size} teams want you. Pick one on the Me tab.", style = T.bodyB, color = P.ink)
+                    Text("If you don't choose by the deadline, the front office takes the first offer.", style = T.small, color = P.sub)
+                }
+            }
+            if (lg.phase == Phase.REGULAR && lg.day in (com.nh.hoopscoach.game.Trades.deadlineDay(lg) - 10) until com.nh.hoopscoach.game.Trades.deadlineDay(lg)) item {
+                val left = com.nh.hoopscoach.game.Trades.deadlineDay(lg) - lg.day
+                val mood = com.nh.hoopscoach.game.Trades.mood(lg)
+                Section("Trade deadline", action = "Me", onAction = { vm.select(Tab.RECRUIT) })
+                Panel {
+                    Text(if (left == 1) "Tomorrow" else "In $left days", style = T.head, color = P.ink)
+                    Text("You're ${mood.label.lowercase()}." + if (com.nh.hoopscoach.game.Trades.canRequest(lg)) " You can still ask for a trade." else "", style = T.small, color = P.sub)
+                }
+            }
+            val recent = lg.games.filter { it.played && it.involves(u.id) }.sortedByDescending { it.day }.take(5)
+            if (recent.isNotEmpty()) item {
+                Section("Recent")
+                GroupList(recent, inset = 52.dp) { g ->
+                    val won = g.winner() == u.id
+                    ListRow(onClick = { vm.push(Route.Box(g.id)) }) {
+                        ResultDot(won)
+                        Spacer(Modifier.width(12.dp))
+                        Text("${g.site(u.id)} ${lg.team(g.opp(u.id)).name}", style = T.body, color = P.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${g.scoreFor(u.id)}-${g.scoreAgainst(u.id)}", style = T.numSm, color = P.ink)
                     }
                 }
             }
-        }
-        if (r.allTimeNote.isNotEmpty() && r.allTimeSeason == lg.season && lg.day - r.allTimeDay in 0..5 && lg.phase != Phase.OFFSEASON) item {
-            Section("All-time list", action = "See it", onAction = { vm.select(Tab.CAREER) })
-            Panel(color = P.hero) {
-                Text("ALL-TIME LIST", style = T.label, color = P.onHero.copy(alpha = 0.8f))
-                Text("NO. ${r.allTimeRank}", style = T.hero.copy(fontSize = 30.sp, lineHeight = 30.sp), color = P.onHero)
-                Text(r.allTimeNote, style = T.small, color = P.onHero.copy(alpha = 0.9f))
-            }
-        }
-        if (r.press != null) item { PressCard(vm, lg) }
-        if (r.suitors.isNotEmpty()) item {
-            Section("Trade request")
-            Panel(onClick = { vm.select(Tab.RECRUIT) }) {
-                Text("${r.suitors.size} teams want you. Pick one on the Me tab.", style = T.bodyB, color = P.ink)
-                Text("If you don't choose by the deadline, the front office takes the first offer.", style = T.small, color = P.sub)
-            }
-        }
-        if (lg.phase == Phase.REGULAR && lg.day in (com.nh.hoopscoach.game.Trades.deadlineDay(lg) - 10) until com.nh.hoopscoach.game.Trades.deadlineDay(lg)) item {
-            val left = com.nh.hoopscoach.game.Trades.deadlineDay(lg) - lg.day
-            val mood = com.nh.hoopscoach.game.Trades.mood(lg)
-            Section("Trade deadline", action = "Me", onAction = { vm.select(Tab.RECRUIT) })
-            Panel {
-                Text(if (left == 1) "Tomorrow" else "In $left days", style = T.head, color = P.ink)
-                Text("You're ${mood.label.lowercase()}." + if (com.nh.hoopscoach.game.Trades.canRequest(lg)) " You can still ask for a trade." else "", style = T.small, color = P.sub)
-            }
-        }
-        if (ps != null && ps.allStarSeason == lg.season && ps.allStarNote.isNotEmpty() && lg.phase == Phase.REGULAR && lg.day <= ProLeague.allStarDay(lg) + 7) item {
-            Section("All-Star Weekend")
-            Panel(color = if (lg.heroId in ps.allStars) P.hero else P.surface) {
-                Text("SUNDAY · ALL-STAR GAME", style = T.label, color = if (lg.heroId in ps.allStars) P.onHero.copy(alpha = 0.8f) else P.accent)
-                Text(ps.allStarNote, style = T.body, color = if (lg.heroId in ps.allStars) P.onHero else P.ink)
-            }
-            if (ps.weekend.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                GroupList(ps.weekend) { line ->
-                    val mine = line.contains(" you") || line.contains(" You") || line.contains("That's you")
-                    Column(Modifier.fillMaxWidth().then(if (mine) Modifier.background(P.accentSoft) else Modifier).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(line.substringBefore(":").uppercase(), style = T.label, color = P.accent)
-                        Text(line.substringAfter(": "), style = T.small, color = P.ink)
+        } else {
+            item { TitleDefenseCard(lg) }
+            item { TvCard(vm, lg) }
+            item { DispatchCard(vm, lg) }
+            item { PickemCard(vm, lg) }
+            item { BinderTodayCard(vm, lg) }
+            item { TopTenCard(vm, lg) }
+            item { MarqueeCard(vm, lg) }
+            if (lg.phase == Phase.REGULAR) item { NbaPreviewCard(vm, lg) }
+            if (ps != null && ps.allStarSeason == lg.season && ps.allStarNote.isNotEmpty() && lg.phase == Phase.REGULAR && lg.day <= ProLeague.allStarDay(lg) + 7) item {
+                Section("All-Star Weekend")
+                Panel(color = if (lg.heroId in ps.allStars) P.hero else P.surface) {
+                    Text("SUNDAY · ALL-STAR GAME", style = T.label, color = if (lg.heroId in ps.allStars) P.onHero.copy(alpha = 0.8f) else P.accent)
+                    Text(ps.allStarNote, style = T.body, color = if (lg.heroId in ps.allStars) P.onHero else P.ink)
+                }
+                if (ps.weekend.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    GroupList(ps.weekend) { line ->
+                        val mine = line.contains(" you") || line.contains(" You") || line.contains("That's you")
+                        Column(Modifier.fillMaxWidth().then(if (mine) Modifier.background(P.accentSoft) else Modifier).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Text(line.substringBefore(":").uppercase(), style = T.label, color = P.accent)
+                            Text(line.substringAfter(": "), style = T.small, color = P.ink)
+                        }
                     }
                 }
             }
-        }
-        if (ps != null && NbaCup.active(lg) && lg.phase == Phase.REGULAR && lg.day <= ps.cupFinalDay + 6 && lg.games.any { it.played && it.label.startsWith("NBA Cup") }) item {
-            Section("NBA Cup", action = "Groups", onAction = { vm.leagueTab = 2; vm.select(Tab.LEAGUE) })
-            val won = ps.cupChampion >= 0 && ps.cupChampion == u.id
-            Panel(color = if (won) P.hero else P.surface) {
-                Text(if (ps.cupChampion >= 0) "CUP CHAMPIONS" else if (ps.cup.isNotEmpty()) "KNOCKOUT ROUND" else "GROUP STAGE", style = T.label, color = if (won) P.onHero.copy(alpha = 0.8f) else P.accent)
-                Text(NbaCup.status(lg), style = T.bodyB, color = if (won) P.onHero else P.ink)
-                if (ps.cup.isEmpty()) Text("Group winners and one wild card per conference go to the knockouts. The semifinals and Final are in Las Vegas.", style = T.small, color = P.sub)
-            }
-        }
-        if (ps != null && lg.phase == Phase.PLAYOFFS && ps.mvpVotes.isNotEmpty() && (ps.series.maxOfOrNull { it.round } ?: 0) <= 1) item {
-            AwardsNightCard(vm, lg)
-        }
-        val recent = lg.games.filter { it.played && it.involves(u.id) }.sortedByDescending { it.day }.take(5)
-        if (recent.isNotEmpty()) item {
-            Section("Recent")
-            GroupList(recent, inset = 52.dp) { g ->
-                val won = g.winner() == u.id
-                ListRow(onClick = { vm.push(Route.Box(g.id)) }) {
-                    ResultDot(won)
-                    Spacer(Modifier.width(12.dp))
-                    Text("${g.site(u.id)} ${lg.team(g.opp(u.id)).name}", style = T.body, color = P.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${g.scoreFor(u.id)}-${g.scoreAgainst(u.id)}", style = T.numSm, color = P.ink)
+            if (ps != null && NbaCup.active(lg) && lg.phase == Phase.REGULAR && lg.day <= ps.cupFinalDay + 6 && lg.games.any { it.played && it.label.startsWith("NBA Cup") }) item {
+                Section("NBA Cup", action = "Groups", onAction = { vm.leagueTab = 2; vm.select(Tab.LEAGUE) })
+                val won = ps.cupChampion >= 0 && ps.cupChampion == u.id
+                Panel(color = if (won) P.hero else P.surface) {
+                    Text(if (ps.cupChampion >= 0) "CUP CHAMPIONS" else if (ps.cup.isNotEmpty()) "KNOCKOUT ROUND" else "GROUP STAGE", style = T.label, color = if (won) P.onHero.copy(alpha = 0.8f) else P.accent)
+                    Text(NbaCup.status(lg), style = T.bodyB, color = if (won) P.onHero else P.ink)
+                    if (ps.cup.isEmpty()) Text("Group winners and one wild card per conference go to the knockouts. The semifinals and Final are in Las Vegas.", style = T.small, color = P.sub)
                 }
             }
-        }
-        item {
-            Section("${lg.conf(u.confId).name}", action = "Standings", onAction = { vm.leagueTab = 0; vm.select(Tab.LEAGUE) })
-            val st = ProSeason.standings(lg, u.confId)
-            val idx = st.indexOfFirst { it.id == u.id }
-            val show = (st.take(6) + listOfNotNull(st.getOrNull(idx))).distinct()
-            GroupList(show) { t -> StandingRow(vm, lg, st.indexOf(t) + 1, t, st.first()) }
-        }
-        // Lower down: league honors and what people are saying, then the news.
-        item { HonorsStrip(vm, lg) }
-        if (r.feed.isNotEmpty()) item { SocialStrip(vm, lg) }
-        val news = lg.news.filter { it.season >= lg.season - 1 }.takeLast(6).reversed()
-        if (news.isNotEmpty()) item {
-            Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
-            GroupList(news, inset = 34.dp) { n -> HeadlineRow(vm, lg, n) }
+            if (ps != null && lg.phase == Phase.PLAYOFFS && ps.mvpVotes.isNotEmpty() && (ps.series.maxOfOrNull { it.round } ?: 0) <= 1) item {
+                AwardsNightCard(vm, lg)
+            }
+            item {
+                Section("${lg.conf(u.confId).name}", action = "Standings", onAction = { vm.leagueTab = 0; vm.select(Tab.LEAGUE) })
+                val st = ProSeason.standings(lg, u.confId)
+                val idx = st.indexOfFirst { it.id == u.id }
+                val show = (st.take(6) + listOfNotNull(st.getOrNull(idx))).distinct()
+                GroupList(show) { t -> StandingRow(vm, lg, st.indexOf(t) + 1, t, st.first()) }
+            }
+            // Lower down: league honors and what people are saying, then the news.
+            item { HonorsStrip(vm, lg) }
+            if (r.feed.isNotEmpty()) item { SocialStrip(vm, lg) }
+            val news = lg.news.filter { it.season >= lg.season - 1 }.takeLast(4).reversed()
+            if (news.isNotEmpty()) item {
+                Section("Around the league", action = "All news", onAction = { vm.push(Route.News) })
+                GroupList(news, inset = 34.dp) { n -> HeadlineRow(vm, lg, n) }
+            }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -1010,7 +1015,7 @@ fun ProHeroScreen(vm: GameViewModel, lg: League) {
             lg.hero?.let { me ->
                 Section("Your card")
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TradingCard(lg, me, width = 250.dp)
+                    TradingCard(lg, me, width = 170.dp)
                     Text("Tap to flip", style = T.small, color = P.faint, modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -1024,7 +1029,7 @@ fun ProHeroScreen(vm: GameViewModel, lg: League) {
         if (vm.meTab == 0) item {
             com.nh.hoopscoach.game.AiDesk.yourStory(lg)?.let { page ->
                 Section("Your story so far")
-                Panel { AiWritten(vm, lg, page, style = T.small) }
+                Panel { AiWritten(vm, lg, page, style = T.small, collapsedLines = 4) }
             }
         }
         if (vm.meTab == 0) item { RivalPanel(vm, lg) }
